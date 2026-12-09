@@ -1,0 +1,161 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 440" width="1200" height="440" role="img" aria-labelledby="t d">
+<title id="t">131 tools by service</title>
+<desc id="d">Mosaic of 131 squares, one per tool, grouped by service: Docs 44, Sheets 46, Drive 19, Gmail 14, Calendar 5, Apps Script 3. Tool names and input schemas match the original package.</desc>
+<style><![CDATA[
+.sans{font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}.serif{font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,"Times New Roman",serif}.mono{font-family:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,"DejaVu Sans Mono",monospace;font-variant-numeric:tabular-nums}.fb{transform-box:fill-box}
+@keyframes tile{0.0%{opacity:0;transform:scale(.4);animation-timing-function:cubic-bezier(.22,1,.36,1);}3.5%{opacity:1;transform:scale(1);}89.0%{opacity:1;transform:scale(1);animation-timing-function:cubic-bezier(.22,1,.36,1);}93.0%{opacity:0;transform:scale(1);}100.0%{opacity:0;transform:scale(.4);}}
+.tile{animation:tile 10.0s linear infinite both;transform-origin:50% 50%}
+@keyframes cnt{0.0%{opacity:0;}3.0%{opacity:1;}89.0%{opacity:1;animation-timing-function:cubic-bezier(.22,1,.36,1);}93.0%{opacity:0;}100.0%{opacity:0;}}
+.cnt{animation:cnt 10.0s linear infinite both}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+]]></style>
+<rect width="1200" height="440" rx="16" fill="#F6F5F1"/>
+<rect x=".5" y=".5" width="1199" height="439" rx="15.5" fill="none" stroke="#DEDBD2"/>
+<text class="mono" x="56" y="62" font-size="14" letter-spacing="1.6" fill="#6B6964">TOOL SURFACE</text>
+<text class="mono" x="54" y="114" font-size="46" font-weight="600" fill="#1A1A1A">131</text>
+<text class="sans" x="160" y="112" font-size="20" fill="#1A1A1A">tools, same names and input schemas as the original package</text>
+<text class="sans" x="56" y="172" font-size="17" fill="#1A1A1A">Docs</text>
+<text class="mono cnt" x="250" y="172" font-size="17" fill="#6B6964" text-anchor="end" style="animation-delay:0.15s">44</text>
+<rect class="tile fb" x="300" y="160" width="13" height="13" rx="2" fill="#2F5FB3" style="animation-delay:0.100s"/>
+<rect class="tile fb" x="317" y="160" width="13" height="13" rx="2" fill="#2F5FB3" style="animation-delay:0.118s"/>
+<rect class="tile fb" x="334" y="160" width="13" height="13" rx="2" fill="#2F5FB3" style="animation-delay:0.136s"/>
+<rect class="tile fb" x="351" y="160" width="13" height="13" rx="2" fill="#2F5FB3" style="animation-delay:0.154s"/>
+<rect class="tile fb" x="368" y="160" width="13" height="13" rx="2" fill="#2F5FB3" style="animation-delay:0.172s"/>
+<rect class="tile fb" x="385" y="160" width="13" height="13" rx="2" fill="#2F5FB3" style="animation-delay:0.190s"/>
+<rect class="tile fb" x="402" y="160" width="13" height="13" rx="2" fill="#2F5FB3" style="animation-delay:0.208s"/>
+<rect class="tile fb" x="419" y="160" width="13" height="13" rx="2" fill="#2F5FB3" style="animation-delay:0.226s"/>
+<rect class="tile fb" x="436" y="160" width="13" height="13" rx="2" fill="#2F5FB3" style="animation-delay:0.244s"/>
+<rect class="tile fb" x="453" y="160" width="13" height="13" rx="2" fill="#2F5FB3" style="animation-delay:0.262s"/>
+<rect class="tile fb" x="470" y="160" width="13" height="13" rx="2" fill="#2F5FB3" style="animation-delay:0.280s"/>
+<rect class="tile fb" x="487" y="160" width="13" height="13" rx="2" fill="#2F5FB3" style="animation-delay:0.298s"/>
+<rect class="tile fb" x="504" y="160" width="13" height="13" rx="2" fill="#2F5FB3" style="animation-delay:0.316s"/>
+<rect class="tile fb" x="521" y="160" width="13" height="13" rx="2" fill="#2F5FB3" style="animation-delay:0.334s"/>
+<rect class="tile fb" x="538" y="160" width="13" height="13" rx="2" fill="#2F5FB3" style="animation-delay:0.352s"/>
+<rect class="tile fb" x="555" y="160" width="13" height="13" rx="2" fill="#2F5FB3" style="animation-delay:0.370s"/>
+<rect class="tile fb" x="572" y="160" width="13" height="13" rx="2" fill="#2F5FB3" style="animation-delay:0.388s"/>
+<rect class="tile fb" x="589" y="160" width="13" height="13" rx="2" fill="#2F5FB3" style="animation-delay:0.406s"/>
+<rect class="tile fb" x="606" y="160" width="13" height="13" rx="2" fill="#2F5FB3" style="animation-delay:0.424s"/>
+<rect class="tile fb" x="623" y="160" width="13" height="13" rx="2" fill="#2F5FB3" style="animation-delay:0.442s"/>
+<rect class="tile fb" x="640" y="160" width="13" height="13" rx="2" fill="#2F5FB3" style="animation-delay:0.460s"/>
+<rect class="tile fb" x="657" y="160" width="13" height="13" rx="2" fill="#2F5FB3" style="animation-delay:0.478s"/>
+<rect class="tile fb" x="674" y="160" width="13" height="13" rx="2" fill="#2F5FB3" style="animation-delay:0.496s"/>
+<rect class="tile fb" x="691" y="160" width="13" height="13" rx="2" fill="#2F5FB3" style="animation-delay:0.514s"/>
+<rect class="tile fb" x="708" y="160" width="13" height="13" rx="2" fill="#2F5FB3" style="animation-delay:0.532s"/>
+<rect class="tile fb" x="725" y="160" width="13" height="13" rx="2" fill="#2F5FB3" style="animation-delay:0.550s"/>
+<rect class="tile fb" x="742" y="160" width="13" height="13" rx="2" fill="#2F5FB3" style="animation-delay:0.568s"/>
+<rect class="tile fb" x="759" y="160" width="13" height="13" rx="2" fill="#2F5FB3" style="animation-delay:0.586s"/>
+<rect class="tile fb" x="776" y="160" width="13" height="13" rx="2" fill="#2F5FB3" style="animation-delay:0.604s"/>
+<rect class="tile fb" x="793" y="160" width="13" height="13" rx="2" fill="#2F5FB3" style="animation-delay:0.622s"/>
+<rect class="tile fb" x="810" y="160" width="13" height="13" rx="2" fill="#2F5FB3" style="animation-delay:0.640s"/>
+<rect class="tile fb" x="827" y="160" width="13" height="13" rx="2" fill="#2F5FB3" style="animation-delay:0.658s"/>
+<rect class="tile fb" x="844" y="160" width="13" height="13" rx="2" fill="#2F5FB3" style="animation-delay:0.676s"/>
+<rect class="tile fb" x="861" y="160" width="13" height="13" rx="2" fill="#2F5FB3" style="animation-delay:0.694s"/>
+<rect class="tile fb" x="878" y="160" width="13" height="13" rx="2" fill="#2F5FB3" style="animation-delay:0.712s"/>
+<rect class="tile fb" x="895" y="160" width="13" height="13" rx="2" fill="#2F5FB3" style="animation-delay:0.730s"/>
+<rect class="tile fb" x="912" y="160" width="13" height="13" rx="2" fill="#2F5FB3" style="animation-delay:0.748s"/>
+<rect class="tile fb" x="929" y="160" width="13" height="13" rx="2" fill="#2F5FB3" style="animation-delay:0.766s"/>
+<rect class="tile fb" x="946" y="160" width="13" height="13" rx="2" fill="#2F5FB3" style="animation-delay:0.784s"/>
+<rect class="tile fb" x="963" y="160" width="13" height="13" rx="2" fill="#2F5FB3" style="animation-delay:0.802s"/>
+<rect class="tile fb" x="980" y="160" width="13" height="13" rx="2" fill="#2F5FB3" style="animation-delay:0.820s"/>
+<rect class="tile fb" x="997" y="160" width="13" height="13" rx="2" fill="#2F5FB3" style="animation-delay:0.838s"/>
+<rect class="tile fb" x="1014" y="160" width="13" height="13" rx="2" fill="#2F5FB3" style="animation-delay:0.856s"/>
+<rect class="tile fb" x="1031" y="160" width="13" height="13" rx="2" fill="#2F5FB3" style="animation-delay:0.874s"/>
+<text class="sans" x="56" y="208" font-size="17" fill="#1A1A1A">Sheets</text>
+<text class="mono cnt" x="250" y="208" font-size="17" fill="#6B6964" text-anchor="end" style="animation-delay:0.26s">46</text>
+<rect class="tile fb" x="300" y="196" width="13" height="13" rx="2" fill="#2E7D4F" style="animation-delay:0.210s"/>
+<rect class="tile fb" x="317" y="196" width="13" height="13" rx="2" fill="#2E7D4F" style="animation-delay:0.228s"/>
+<rect class="tile fb" x="334" y="196" width="13" height="13" rx="2" fill="#2E7D4F" style="animation-delay:0.246s"/>
+<rect class="tile fb" x="351" y="196" width="13" height="13" rx="2" fill="#2E7D4F" style="animation-delay:0.264s"/>
+<rect class="tile fb" x="368" y="196" width="13" height="13" rx="2" fill="#2E7D4F" style="animation-delay:0.282s"/>
+<rect class="tile fb" x="385" y="196" width="13" height="13" rx="2" fill="#2E7D4F" style="animation-delay:0.300s"/>
+<rect class="tile fb" x="402" y="196" width="13" height="13" rx="2" fill="#2E7D4F" style="animation-delay:0.318s"/>
+<rect class="tile fb" x="419" y="196" width="13" height="13" rx="2" fill="#2E7D4F" style="animation-delay:0.336s"/>
+<rect class="tile fb" x="436" y="196" width="13" height="13" rx="2" fill="#2E7D4F" style="animation-delay:0.354s"/>
+<rect class="tile fb" x="453" y="196" width="13" height="13" rx="2" fill="#2E7D4F" style="animation-delay:0.372s"/>
+<rect class="tile fb" x="470" y="196" width="13" height="13" rx="2" fill="#2E7D4F" style="animation-delay:0.390s"/>
+<rect class="tile fb" x="487" y="196" width="13" height="13" rx="2" fill="#2E7D4F" style="animation-delay:0.408s"/>
+<rect class="tile fb" x="504" y="196" width="13" height="13" rx="2" fill="#2E7D4F" style="animation-delay:0.426s"/>
+<rect class="tile fb" x="521" y="196" width="13" height="13" rx="2" fill="#2E7D4F" style="animation-delay:0.444s"/>
+<rect class="tile fb" x="538" y="196" width="13" height="13" rx="2" fill="#2E7D4F" style="animation-delay:0.462s"/>
+<rect class="tile fb" x="555" y="196" width="13" height="13" rx="2" fill="#2E7D4F" style="animation-delay:0.480s"/>
+<rect class="tile fb" x="572" y="196" width="13" height="13" rx="2" fill="#2E7D4F" style="animation-delay:0.498s"/>
+<rect class="tile fb" x="589" y="196" width="13" height="13" rx="2" fill="#2E7D4F" style="animation-delay:0.516s"/>
+<rect class="tile fb" x="606" y="196" width="13" height="13" rx="2" fill="#2E7D4F" style="animation-delay:0.534s"/>
+<rect class="tile fb" x="623" y="196" width="13" height="13" rx="2" fill="#2E7D4F" style="animation-delay:0.552s"/>
+<rect class="tile fb" x="640" y="196" width="13" height="13" rx="2" fill="#2E7D4F" style="animation-delay:0.570s"/>
+<rect class="tile fb" x="657" y="196" width="13" height="13" rx="2" fill="#2E7D4F" style="animation-delay:0.588s"/>
+<rect class="tile fb" x="674" y="196" width="13" height="13" rx="2" fill="#2E7D4F" style="animation-delay:0.606s"/>
+<rect class="tile fb" x="691" y="196" width="13" height="13" rx="2" fill="#2E7D4F" style="animation-delay:0.624s"/>
+<rect class="tile fb" x="708" y="196" width="13" height="13" rx="2" fill="#2E7D4F" style="animation-delay:0.642s"/>
+<rect class="tile fb" x="725" y="196" width="13" height="13" rx="2" fill="#2E7D4F" style="animation-delay:0.660s"/>
+<rect class="tile fb" x="742" y="196" width="13" height="13" rx="2" fill="#2E7D4F" style="animation-delay:0.678s"/>
+<rect class="tile fb" x="759" y="196" width="13" height="13" rx="2" fill="#2E7D4F" style="animation-delay:0.696s"/>
+<rect class="tile fb" x="776" y="196" width="13" height="13" rx="2" fill="#2E7D4F" style="animation-delay:0.714s"/>
+<rect class="tile fb" x="793" y="196" width="13" height="13" rx="2" fill="#2E7D4F" style="animation-delay:0.732s"/>
+<rect class="tile fb" x="810" y="196" width="13" height="13" rx="2" fill="#2E7D4F" style="animation-delay:0.750s"/>
+<rect class="tile fb" x="827" y="196" width="13" height="13" rx="2" fill="#2E7D4F" style="animation-delay:0.768s"/>
+<rect class="tile fb" x="844" y="196" width="13" height="13" rx="2" fill="#2E7D4F" style="animation-delay:0.786s"/>
+<rect class="tile fb" x="861" y="196" width="13" height="13" rx="2" fill="#2E7D4F" style="animation-delay:0.804s"/>
+<rect class="tile fb" x="878" y="196" width="13" height="13" rx="2" fill="#2E7D4F" style="animation-delay:0.822s"/>
+<rect class="tile fb" x="895" y="196" width="13" height="13" rx="2" fill="#2E7D4F" style="animation-delay:0.840s"/>
+<rect class="tile fb" x="912" y="196" width="13" height="13" rx="2" fill="#2E7D4F" style="animation-delay:0.858s"/>
+<rect class="tile fb" x="929" y="196" width="13" height="13" rx="2" fill="#2E7D4F" style="animation-delay:0.876s"/>
+<rect class="tile fb" x="946" y="196" width="13" height="13" rx="2" fill="#2E7D4F" style="animation-delay:0.894s"/>
+<rect class="tile fb" x="963" y="196" width="13" height="13" rx="2" fill="#2E7D4F" style="animation-delay:0.912s"/>
+<rect class="tile fb" x="980" y="196" width="13" height="13" rx="2" fill="#2E7D4F" style="animation-delay:0.930s"/>
+<rect class="tile fb" x="997" y="196" width="13" height="13" rx="2" fill="#2E7D4F" style="animation-delay:0.948s"/>
+<rect class="tile fb" x="1014" y="196" width="13" height="13" rx="2" fill="#2E7D4F" style="animation-delay:0.966s"/>
+<rect class="tile fb" x="1031" y="196" width="13" height="13" rx="2" fill="#2E7D4F" style="animation-delay:0.984s"/>
+<rect class="tile fb" x="1048" y="196" width="13" height="13" rx="2" fill="#2E7D4F" style="animation-delay:1.002s"/>
+<rect class="tile fb" x="1065" y="196" width="13" height="13" rx="2" fill="#2E7D4F" style="animation-delay:1.020s"/>
+<text class="sans" x="56" y="244" font-size="17" fill="#1A1A1A">Drive</text>
+<text class="mono cnt" x="250" y="244" font-size="17" fill="#6B6964" text-anchor="end" style="animation-delay:0.37s">19</text>
+<rect class="tile fb" x="300" y="232" width="13" height="13" rx="2" fill="#B07D16" style="animation-delay:0.320s"/>
+<rect class="tile fb" x="317" y="232" width="13" height="13" rx="2" fill="#B07D16" style="animation-delay:0.338s"/>
+<rect class="tile fb" x="334" y="232" width="13" height="13" rx="2" fill="#B07D16" style="animation-delay:0.356s"/>
+<rect class="tile fb" x="351" y="232" width="13" height="13" rx="2" fill="#B07D16" style="animation-delay:0.374s"/>
+<rect class="tile fb" x="368" y="232" width="13" height="13" rx="2" fill="#B07D16" style="animation-delay:0.392s"/>
+<rect class="tile fb" x="385" y="232" width="13" height="13" rx="2" fill="#B07D16" style="animation-delay:0.410s"/>
+<rect class="tile fb" x="402" y="232" width="13" height="13" rx="2" fill="#B07D16" style="animation-delay:0.428s"/>
+<rect class="tile fb" x="419" y="232" width="13" height="13" rx="2" fill="#B07D16" style="animation-delay:0.446s"/>
+<rect class="tile fb" x="436" y="232" width="13" height="13" rx="2" fill="#B07D16" style="animation-delay:0.464s"/>
+<rect class="tile fb" x="453" y="232" width="13" height="13" rx="2" fill="#B07D16" style="animation-delay:0.482s"/>
+<rect class="tile fb" x="470" y="232" width="13" height="13" rx="2" fill="#B07D16" style="animation-delay:0.500s"/>
+<rect class="tile fb" x="487" y="232" width="13" height="13" rx="2" fill="#B07D16" style="animation-delay:0.518s"/>
+<rect class="tile fb" x="504" y="232" width="13" height="13" rx="2" fill="#B07D16" style="animation-delay:0.536s"/>
+<rect class="tile fb" x="521" y="232" width="13" height="13" rx="2" fill="#B07D16" style="animation-delay:0.554s"/>
+<rect class="tile fb" x="538" y="232" width="13" height="13" rx="2" fill="#B07D16" style="animation-delay:0.572s"/>
+<rect class="tile fb" x="555" y="232" width="13" height="13" rx="2" fill="#B07D16" style="animation-delay:0.590s"/>
+<rect class="tile fb" x="572" y="232" width="13" height="13" rx="2" fill="#B07D16" style="animation-delay:0.608s"/>
+<rect class="tile fb" x="589" y="232" width="13" height="13" rx="2" fill="#B07D16" style="animation-delay:0.626s"/>
+<rect class="tile fb" x="606" y="232" width="13" height="13" rx="2" fill="#B07D16" style="animation-delay:0.644s"/>
+<text class="sans" x="56" y="280" font-size="17" fill="#1A1A1A">Gmail</text>
+<text class="mono cnt" x="250" y="280" font-size="17" fill="#6B6964" text-anchor="end" style="animation-delay:0.48s">14</text>
+<rect class="tile fb" x="300" y="268" width="13" height="13" rx="2" fill="#B5400F" style="animation-delay:0.430s"/>
+<rect class="tile fb" x="317" y="268" width="13" height="13" rx="2" fill="#B5400F" style="animation-delay:0.448s"/>
+<rect class="tile fb" x="334" y="268" width="13" height="13" rx="2" fill="#B5400F" style="animation-delay:0.466s"/>
+<rect class="tile fb" x="351" y="268" width="13" height="13" rx="2" fill="#B5400F" style="animation-delay:0.484s"/>
+<rect class="tile fb" x="368" y="268" width="13" height="13" rx="2" fill="#B5400F" style="animation-delay:0.502s"/>
+<rect class="tile fb" x="385" y="268" width="13" height="13" rx="2" fill="#B5400F" style="animation-delay:0.520s"/>
+<rect class="tile fb" x="402" y="268" width="13" height="13" rx="2" fill="#B5400F" style="animation-delay:0.538s"/>
+<rect class="tile fb" x="419" y="268" width="13" height="13" rx="2" fill="#B5400F" style="animation-delay:0.556s"/>
+<rect class="tile fb" x="436" y="268" width="13" height="13" rx="2" fill="#B5400F" style="animation-delay:0.574s"/>
+<rect class="tile fb" x="453" y="268" width="13" height="13" rx="2" fill="#B5400F" style="animation-delay:0.592s"/>
+<rect class="tile fb" x="470" y="268" width="13" height="13" rx="2" fill="#B5400F" style="animation-delay:0.610s"/>
+<rect class="tile fb" x="487" y="268" width="13" height="13" rx="2" fill="#B5400F" style="animation-delay:0.628s"/>
+<rect class="tile fb" x="504" y="268" width="13" height="13" rx="2" fill="#B5400F" style="animation-delay:0.646s"/>
+<rect class="tile fb" x="521" y="268" width="13" height="13" rx="2" fill="#B5400F" style="animation-delay:0.664s"/>
+<text class="sans" x="56" y="316" font-size="17" fill="#1A1A1A">Calendar</text>
+<text class="mono cnt" x="250" y="316" font-size="17" fill="#6B6964" text-anchor="end" style="animation-delay:0.59s">5</text>
+<rect class="tile fb" x="300" y="304" width="13" height="13" rx="2" fill="#3D6E8F" style="animation-delay:0.540s"/>
+<rect class="tile fb" x="317" y="304" width="13" height="13" rx="2" fill="#3D6E8F" style="animation-delay:0.558s"/>
+<rect class="tile fb" x="334" y="304" width="13" height="13" rx="2" fill="#3D6E8F" style="animation-delay:0.576s"/>
+<rect class="tile fb" x="351" y="304" width="13" height="13" rx="2" fill="#3D6E8F" style="animation-delay:0.594s"/>
+<rect class="tile fb" x="368" y="304" width="13" height="13" rx="2" fill="#3D6E8F" style="animation-delay:0.612s"/>
+<text class="sans" x="56" y="352" font-size="17" fill="#1A1A1A">Apps Script</text>
+<text class="mono cnt" x="250" y="352" font-size="17" fill="#6B6964" text-anchor="end" style="animation-delay:0.70s">3</text>
+<rect class="tile fb" x="300" y="340" width="13" height="13" rx="2" fill="#6B6964" style="animation-delay:0.650s"/>
+<rect class="tile fb" x="317" y="340" width="13" height="13" rx="2" fill="#6B6964" style="animation-delay:0.668s"/>
+<rect class="tile fb" x="334" y="340" width="13" height="13" rx="2" fill="#6B6964" style="animation-delay:0.686s"/>
+<text class="sans" x="56" y="404" font-size="15" fill="#6B6964">One square per tool. Full list with descriptions in docs/TOOLS.md.</text>
+</svg>

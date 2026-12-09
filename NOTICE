@@ -1,0 +1,13 @@
+NOTICE
+
+gworkspace-mcp
+Copyright (c) 2026 gworkspace-mcp contributors
+Licensed under the MIT License (see LICENSE).
+
+This project is a Rust port and reimplementation inspired by:
+  @a-bonus/google-docs-mcp (version 2.1.2)
+  Declared license in package.json: ISC
+  Upstream license file preserved in: LICENSE-UPSTREAM
+
+All tool names, parameter schemas, and API behaviors aim for compatibility
+with @a-bonus/google-docs-mcp 2.1.2, with stricter path and header validation.

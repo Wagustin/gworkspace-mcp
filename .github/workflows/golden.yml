@@ -1,0 +1,76 @@
+name: Golden Tools List
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  golden:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+
+      - name: Extract tools/list from upstream package
+        run: |
+          TMP_HOME=$(mktemp -d)
+          trap 'rm -rf "$TMP_HOME"' EXIT
+
+          # Warm npx cache before running the timed JSON-RPC exchange.
+          timeout 20 env HOME="$TMP_HOME" npx -y @a-bonus/google-docs-mcp@2.1.2 </dev/null >/dev/null 2>&1 || true
+
+          (
+            echo '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-03-26","capabilities":{},"clientInfo":{"name":"golden","version":"0.1.0"}}}'
+            sleep 1
+            echo '{"jsonrpc":"2.0","method":"notifications/initialized"}'
+            sleep 3
+            echo '{"jsonrpc":"2.0","id":2,"method":"tools/list"}'
+            sleep 2
+          ) | HOME="$TMP_HOME" npx -y @a-bonus/google-docs-mcp@2.1.2 > raw.jsonl
+
+          jq -s '
+            (map(select(.id == 2)) | .[0].result) as $res |
+            {
+              tools: [
+                $res.tools[]
+                | select(.name as $n | [
+                    "listMessages",
+                    "getMessage",
+                    "listLabels",
+                    "triageInbox",
+                    "sendEmail",
+                    "createDraft",
+                    "listEvents",
+                    "createEvent",
+                    "updateEvent",
+                    "deleteEvent",
+                    "searchDriveFiles",
+                    "listDriveFiles",
+                    "listDocuments",
+                    "getDocumentInfo",
+                    "downloadFile",
+                    "createFolder",
+                    "createDocument",
+                    "renameFile",
+                    "setFilePermission",
+                    "readDocument",
+                    "replaceDocumentWithMarkdown",
+                    "listSpreadsheets",
+                    "getSpreadsheetInfo",
+                    "createSpreadsheet"
+                  ] | index($n) != null)
+              ]
+            }
+          ' raw.jsonl > tools_list.json
+
+          COUNT=$(jq '.tools | length' tools_list.json)
+          echo "Extracted $COUNT tools"
+          test "$COUNT" -eq 24
+
+      - name: Upload golden tools_list.json
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: golden-tools-list
+          path: tools_list.json

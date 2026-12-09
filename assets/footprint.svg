@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 620" width="1200" height="620" role="img" aria-labelledby="t d">
+<title id="t">Measured footprint: Node.js original vs Rust binary</title>
+<desc id="d">Bar chart comparing the original Node.js package with the Rust binary, measured on the same machine with the same token. Memory at idle: 231 to 259 MB vs 3.9 to 4.3 MB. Memory after calls: 208 to 280 MB vs 7.6 MB. Startup: 2.8 to 4.2 seconds vs 21 to 25 milliseconds. Install size: 385 MB of node_modules vs a 5.9 to 7.2 MB binary. Latency per call: about 300 ms vs about 285 ms, roughly equal because the Google API sets the pace.</desc>
+<style><![CDATA[
+.sans{font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}.serif{font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,"Times New Roman",serif}.mono{font-family:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,"DejaVu Sans Mono",monospace;font-variant-numeric:tabular-nums}.fb{transform-box:fill-box}
+@keyframes b00{0.0%{transform:scaleX(0);opacity:1;}4.167%{transform:scaleX(0);opacity:1;animation-timing-function:cubic-bezier(.22,1,.36,1);}10.417%{transform:scaleX(1);opacity:1;}93.333%{transform:scaleX(1);opacity:1;animation-timing-function:cubic-bezier(.22,1,.36,1);}97.5%{transform:scaleX(1);opacity:0;}100.0%{transform:scaleX(0);opacity:0;}}
+.b00{animation:b00 12.0s linear infinite both;transform-origin:0 50%}
+@keyframes v00{0.0%{opacity:0;}9.167%{opacity:0;}9.25%{opacity:1;}93.333%{opacity:1;animation-timing-function:cubic-bezier(.22,1,.36,1);}97.5%{opacity:0;}100.0%{opacity:0;}}
+.v00{animation:v00 12.0s linear infinite both;}
+@keyframes b01{0.0%{transform:scaleX(0);opacity:1;}7.667%{transform:scaleX(0);opacity:1;animation-timing-function:cubic-bezier(.22,1,.36,1);}10.167%{transform:scaleX(1);opacity:1;}93.333%{transform:scaleX(1);opacity:1;animation-timing-function:cubic-bezier(.22,1,.36,1);}97.5%{transform:scaleX(1);opacity:0;}100.0%{transform:scaleX(0);opacity:0;}}
+.b01{animation:b01 12.0s linear infinite both;transform-origin:0 50%}
+@keyframes v01{0.0%{opacity:0;}9.667%{opacity:0;}9.75%{opacity:1;}93.333%{opacity:1;animation-timing-function:cubic-bezier(.22,1,.36,1);}97.5%{opacity:0;}100.0%{opacity:0;}}
+.v01{animation:v01 12.0s linear infinite both;}
+@keyframes b10{0.0%{transform:scaleX(0);opacity:1;}4.917%{transform:scaleX(0);opacity:1;animation-timing-function:cubic-bezier(.22,1,.36,1);}11.167%{transform:scaleX(1);opacity:1;}93.333%{transform:scaleX(1);opacity:1;animation-timing-function:cubic-bezier(.22,1,.36,1);}97.5%{transform:scaleX(1);opacity:0;}100.0%{transform:scaleX(0);opacity:0;}}
+.b10{animation:b10 12.0s linear infinite both;transform-origin:0 50%}
+@keyframes v10{0.0%{opacity:0;}9.917%{opacity:0;}10.0%{opacity:1;}93.333%{opacity:1;animation-timing-function:cubic-bezier(.22,1,.36,1);}97.5%{opacity:0;}100.0%{opacity:0;}}
+.v10{animation:v10 12.0s linear infinite both;}
+@keyframes b11{0.0%{transform:scaleX(0);opacity:1;}8.417%{transform:scaleX(0);opacity:1;animation-timing-function:cubic-bezier(.22,1,.36,1);}10.917%{transform:scaleX(1);opacity:1;}93.333%{transform:scaleX(1);opacity:1;animation-timing-function:cubic-bezier(.22,1,.36,1);}97.5%{transform:scaleX(1);opacity:0;}100.0%{transform:scaleX(0);opacity:0;}}
+.b11{animation:b11 12.0s linear infinite both;transform-origin:0 50%}
+@keyframes v11{0.0%{opacity:0;}10.417%{opacity:0;}10.5%{opacity:1;}93.333%{opacity:1;animation-timing-function:cubic-bezier(.22,1,.36,1);}97.5%{opacity:0;}100.0%{opacity:0;}}
+.v11{animation:v11 12.0s linear infinite both;}
+@keyframes b20{0.0%{transform:scaleX(0);opacity:1;}5.917%{transform:scaleX(0);opacity:1;animation-timing-function:cubic-bezier(.22,1,.36,1);}12.167%{transform:scaleX(1);opacity:1;}93.333%{transform:scaleX(1);opacity:1;animation-timing-function:cubic-bezier(.22,1,.36,1);}97.5%{transform:scaleX(1);opacity:0;}100.0%{transform:scaleX(0);opacity:0;}}
+.b20{animation:b20 12.0s linear infinite both;transform-origin:0 50%}
+@keyframes v20{0.0%{opacity:0;}10.917%{opacity:0;}11.0%{opacity:1;}93.333%{opacity:1;animation-timing-function:cubic-bezier(.22,1,.36,1);}97.5%{opacity:0;}100.0%{opacity:0;}}
+.v20{animation:v20 12.0s linear infinite both;}
+@keyframes b21{0.0%{transform:scaleX(0);opacity:1;}9.417%{transform:scaleX(0);opacity:1;animation-timing-function:cubic-bezier(.22,1,.36,1);}11.917%{transform:scaleX(1);opacity:1;}93.333%{transform:scaleX(1);opacity:1;animation-timing-function:cubic-bezier(.22,1,.36,1);}97.5%{transform:scaleX(1);opacity:0;}100.0%{transform:scaleX(0);opacity:0;}}
+.b21{animation:b21 12.0s linear infinite both;transform-origin:0 50%}
+@keyframes v21{0.0%{opacity:0;}11.417%{opacity:0;}11.5%{opacity:1;}93.333%{opacity:1;animation-timing-function:cubic-bezier(.22,1,.36,1);}97.5%{opacity:0;}100.0%{opacity:0;}}
+.v21{animation:v21 12.0s linear infinite both;}
+@keyframes b30{0.0%{transform:scaleX(0);opacity:1;}7.167%{transform:scaleX(0);opacity:1;animation-timing-function:cubic-bezier(.22,1,.36,1);}13.417%{transform:scaleX(1);opacity:1;}93.333%{transform:scaleX(1);opacity:1;animation-timing-function:cubic-bezier(.22,1,.36,1);}97.5%{transform:scaleX(1);opacity:0;}100.0%{transform:scaleX(0);opacity:0;}}
+.b30{animation:b30 12.0s linear infinite both;transform-origin:0 50%}
+@keyframes v30{0.0%{opacity:0;}12.167%{opacity:0;}12.25%{opacity:1;}93.333%{opacity:1;animation-timing-function:cubic-bezier(.22,1,.36,1);}97.5%{opacity:0;}100.0%{opacity:0;}}
+.v30{animation:v30 12.0s linear infinite both;}
+@keyframes b31{0.0%{transform:scaleX(0);opacity:1;}10.667%{transform:scaleX(0);opacity:1;animation-timing-function:cubic-bezier(.22,1,.36,1);}13.167%{transform:scaleX(1);opacity:1;}93.333%{transform:scaleX(1);opacity:1;animation-timing-function:cubic-bezier(.22,1,.36,1);}97.5%{transform:scaleX(1);opacity:0;}100.0%{transform:scaleX(0);opacity:0;}}
+.b31{animation:b31 12.0s linear infinite both;transform-origin:0 50%}
+@keyframes v31{0.0%{opacity:0;}12.667%{opacity:0;}12.75%{opacity:1;}93.333%{opacity:1;animation-timing-function:cubic-bezier(.22,1,.36,1);}97.5%{opacity:0;}100.0%{opacity:0;}}
+.v31{animation:v31 12.0s linear infinite both;}
+@keyframes b40{0.0%{transform:scaleX(0);opacity:1;}8.75%{transform:scaleX(0);opacity:1;animation-timing-function:cubic-bezier(.22,1,.36,1);}15.0%{transform:scaleX(1);opacity:1;}93.333%{transform:scaleX(1);opacity:1;animation-timing-function:cubic-bezier(.22,1,.36,1);}97.5%{transform:scaleX(1);opacity:0;}100.0%{transform:scaleX(0);opacity:0;}}
+.b40{animation:b40 12.0s linear infinite both;transform-origin:0 50%}
+@keyframes v40{0.0%{opacity:0;}13.75%{opacity:0;}13.833%{opacity:1;}93.333%{opacity:1;animation-timing-function:cubic-bezier(.22,1,.36,1);}97.5%{opacity:0;}100.0%{opacity:0;}}
+.v40{animation:v40 12.0s linear infinite both;}
+@keyframes b41{0.0%{transform:scaleX(0);opacity:1;}12.25%{transform:scaleX(0);opacity:1;animation-timing-function:cubic-bezier(.22,1,.36,1);}14.75%{transform:scaleX(1);opacity:1;}93.333%{transform:scaleX(1);opacity:1;animation-timing-function:cubic-bezier(.22,1,.36,1);}97.5%{transform:scaleX(1);opacity:0;}100.0%{transform:scaleX(0);opacity:0;}}
+.b41{animation:b41 12.0s linear infinite both;transform-origin:0 50%}
+@keyframes v41{0.0%{opacity:0;}14.25%{opacity:0;}14.333%{opacity:1;}93.333%{opacity:1;animation-timing-function:cubic-bezier(.22,1,.36,1);}97.5%{opacity:0;}100.0%{opacity:0;}}
+.v41{animation:v41 12.0s linear infinite both;}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+]]></style>
+<rect width="1200" height="620" rx="16" fill="#F6F5F1"/>
+<rect x=".5" y=".5" width="1199" height="619" rx="15.5" fill="none" stroke="#DEDBD2"/>
+<text class="mono" x="56" y="62" font-size="14" letter-spacing="1.6" fill="#6B6964">MEASURED, NOT ESTIMATED</text>
+<text class="serif" x="54" y="112" font-size="38" fill="#1A1A1A">Same tools, a fraction of the footprint</text>
+<text class="sans" x="56" y="146" font-size="17" fill="#6B6964">Original Node.js package vs this Rust binary. Same machine, same OAuth token, real read calls.</text>
+<rect x="56" y="172" width="14" height="14" rx="2" fill="#9C998F"/>
+<text class="sans" x="78" y="184" font-size="15" fill="#1A1A1A">Node.js original</text>
+<rect x="230" y="172" width="14" height="14" rx="2" fill="#B5400F"/>
+<text class="sans" x="252" y="184" font-size="15" fill="#1A1A1A">Rust binary</text>
+<text class="sans" x="1144" y="184" font-size="14" fill="#6B6964" text-anchor="end">lighter segment = spread across runs</text>
+<line x1="56" y1="203.5" x2="1144" y2="203.5" stroke="#DEDBD2"/>
+<text class="sans" x="56" y="236" font-size="17" font-weight="600" fill="#1A1A1A">Memory at idle</text>
+<rect class="bar b00 fb" x="330" y="218" width="560.0" height="16" rx="2" fill="#D9D6CC"/>
+<rect class="bar b00 fb" x="330" y="218" width="499.5" height="16" rx="2" fill="#9C998F"/>
+<text class="mono val v00" x="902.0" y="231" font-size="15" fill="#6B6964">231–259 MB</text>
+<rect class="bar b01 fb" x="330" y="242" width="9.3" height="16" rx="2" fill="#E9A982"/>
+<rect class="bar b01 fb" x="330" y="242" width="8.4" height="16" rx="2" fill="#B5400F"/>
+<text class="mono val v01" x="351.3" y="255" font-size="15" fill="#1A1A1A">3.9–4.3 MB</text>
+<line x1="56" y1="275.5" x2="1144" y2="275.5" stroke="#DEDBD2"/>
+<text class="sans" x="56" y="308" font-size="17" font-weight="600" fill="#1A1A1A">Memory after calls</text>
+<rect class="bar b10 fb" x="330" y="290" width="560.0" height="16" rx="2" fill="#D9D6CC"/>
+<rect class="bar b10 fb" x="330" y="290" width="416.0" height="16" rx="2" fill="#9C998F"/>
+<text class="mono val v10" x="902.0" y="303" font-size="15" fill="#6B6964">208–280 MB</text>
+<rect class="bar b11 fb" x="330" y="314" width="15.2" height="16" rx="2" fill="#B5400F"/>
+<text class="mono val v11" x="357.2" y="327" font-size="15" fill="#1A1A1A">7.6 MB</text>
+<line x1="56" y1="347.5" x2="1144" y2="347.5" stroke="#DEDBD2"/>
+<text class="sans" x="56" y="380" font-size="17" font-weight="600" fill="#1A1A1A">Startup</text>
+<rect class="bar b20 fb" x="330" y="362" width="560.0" height="16" rx="2" fill="#D9D6CC"/>
+<rect class="bar b20 fb" x="330" y="362" width="373.3" height="16" rx="2" fill="#9C998F"/>
+<text class="mono val v20" x="902.0" y="375" font-size="15" fill="#6B6964">2.8–4.2 s</text>
+<rect class="bar b21 fb" x="330" y="386" width="3.0" height="16" rx="2" fill="#B5400F"/>
+<text class="mono val v21" x="345.3" y="399" font-size="15" fill="#1A1A1A">21–25 ms</text>
+<line x1="56" y1="419.5" x2="1144" y2="419.5" stroke="#DEDBD2"/>
+<text class="sans" x="56" y="452" font-size="17" font-weight="600" fill="#1A1A1A">Install size</text>
+<rect class="bar b30 fb" x="330" y="434" width="560.0" height="16" rx="2" fill="#9C998F"/>
+<text class="mono val v30" x="902.0" y="447" font-size="15" fill="#6B6964">385 MB node_modules</text>
+<rect class="bar b31 fb" x="330" y="458" width="10.5" height="16" rx="2" fill="#E9A982"/>
+<rect class="bar b31 fb" x="330" y="458" width="8.6" height="16" rx="2" fill="#B5400F"/>
+<text class="mono val v31" x="352.5" y="471" font-size="15" fill="#1A1A1A">5.9–7.2 MB binary</text>
+<line x1="56" y1="491.5" x2="1144" y2="491.5" stroke="#DEDBD2"/>
+<text class="sans" x="56" y="524" font-size="17" font-weight="600" fill="#1A1A1A">Latency per call</text>
+<text class="sans" x="56" y="546" font-size="14" fill="#6B6964">about equal: Google sets the pace</text>
+<rect class="bar b40 fb" x="330" y="506" width="560.0" height="16" rx="2" fill="#9C998F"/>
+<text class="mono val v40" x="902.0" y="519" font-size="15" fill="#6B6964">~300 ms</text>
+<rect class="bar b41 fb" x="330" y="530" width="532.0" height="16" rx="2" fill="#B5400F"/>
+<text class="mono val v41" x="874.0" y="543" font-size="15" fill="#1A1A1A">~285 ms</text>
+<line x1="56" y1="563.5" x2="1144" y2="563.5" stroke="#DEDBD2"/>
+<text class="sans" x="56" y="596" font-size="14" fill="#6B6964">Each bar is scaled to the larger value in its row. Lower is better. Per-call speed is not the claim.</text>
+</svg>

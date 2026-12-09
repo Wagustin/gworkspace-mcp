@@ -1,0 +1,62 @@
+[package]
+name = "gworkspace-mcp"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "Rust stdio MCP server for Google Workspace (Gmail, Calendar, Drive, Docs, Sheets)"
+
+[[bin]]
+name = "gworkspace-mcp"
+path = "src/main.rs"
+
+# The crate has no doc-tests, so the rustdoc pass only re-checks the whole
+# library to build an empty harness.
+[lib]
+doctest = false
+
+[features]
+default = []
+mock-endpoints = []
+
+[dependencies]
+base64 = "0.22"
+futures-util = "0.3"
+getrandom = "0.2"
+libc = "0.2"
+linkify = "0.10"
+pulldown-cmark = { version = "0.12", default-features = false }
+regex = "1"
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "json", "stream"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+sha2 = "0.10"
+thiserror = "2"
+tokio = { version = "1", features = ["rt", "macros", "io-std", "io-util", "net", "sync", "signal", "time"] }
+
+[dev-dependencies]
+insta = "1"
+tempfile = "3"
+wiremock = "0.6"
+
+[profile.release]
+lto = "fat"
+codegen-units = 1
+strip = true
+panic = "abort"
+opt-level = "s"
+
+# This crate is the only unit recompiled by the remote fmt+clippy+test+release run,
+# so package-scoped overrides keep that run inside its time budget without
+# invalidating the cached dependency artifacts: dev/test units skip debuginfo and
+# the incremental cache (every run starts from touched sources), and the release
+# units codegen in parallel before the whole-program fat LTO link.
+[profile.dev.package.gworkspace-mcp]
+debug = false
+incremental = false
+
+[profile.test.package.gworkspace-mcp]
+debug = false
+incremental = false
+
+[profile.release.package.gworkspace-mcp]
+codegen-units = 16

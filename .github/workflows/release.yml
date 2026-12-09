@@ -1,0 +1,166 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+jobs:
+  create-release:
+    name: Create draft release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Create draft GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          if ! gh release view "${GITHUB_REF_NAME}" >/dev/null 2>&1; then
+            gh release create "${GITHUB_REF_NAME}" \
+              --draft \
+              --title "${GITHUB_REF_NAME}" \
+              --generate-notes
+          fi
+
+  build:
+    name: Build (${{ matrix.target }})
+    needs: create-release
+    runs-on: ${{ matrix.os }}
+    permissions:
+      contents: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: x86_64-unknown-linux-musl
+            os: ubuntu-latest
+            archive_ext: tar.gz
+            bin_name: gworkspace-mcp
+            use_musl: true
+          - target: aarch64-unknown-linux-musl
+            os: ubuntu-24.04-arm
+            archive_ext: tar.gz
+            bin_name: gworkspace-mcp
+            use_musl: true
+          - target: x86_64-apple-darwin
+            os: macos-13
+            archive_ext: tar.gz
+            bin_name: gworkspace-mcp
+            use_musl: false
+          - target: aarch64-apple-darwin
+            os: macos-14
+            archive_ext: tar.gz
+            bin_name: gworkspace-mcp
+            use_musl: false
+          - target: x86_64-pc-windows-msvc
+            os: windows-latest
+            archive_ext: zip
+            bin_name: gworkspace-mcp.exe
+            use_musl: false
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+
+      - name: Setup Rust toolchain
+        uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca
+        with:
+          toolchain: stable
+          target: ${{ matrix.target }}
+
+      - name: Rust cache
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
+        with:
+          key: ${{ matrix.target }}
+
+      - name: Install musl tools
+        if: matrix.use_musl
+        run: sudo apt-get update && sudo apt-get install -y musl-tools
+
+      - name: Build release binary
+        run: cargo build --release --locked --target ${{ matrix.target }}
+
+      - name: Smoke test binary
+        shell: bash
+        run: ./"target/${{ matrix.target }}/release/${{ matrix.bin_name }}" --version
+
+      - name: Package tar.gz archive
+        if: matrix.archive_ext == 'tar.gz'
+        shell: bash
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          mkdir -p stage dist
+          cp "target/${{ matrix.target }}/release/${{ matrix.bin_name }}" stage/
+          cp LICENSE LICENSE-UPSTREAM NOTICE README.md stage/
+          ARCHIVE="dist/gworkspace-mcp-${VERSION}-${{ matrix.target }}.tar.gz"
+          tar -C stage -czf "$ARCHIVE" "${{ matrix.bin_name }}" LICENSE LICENSE-UPSTREAM NOTICE README.md
+
+      - name: Package zip archive
+        if: matrix.archive_ext == 'zip'
+        shell: pwsh
+        run: |
+          $version = $env:GITHUB_REF_NAME.TrimStart('v')
+          $target = "${{ matrix.target }}"
+          New-Item -ItemType Directory -Force -Path stage, dist | Out-Null
+          Copy-Item "target/$target/release/${{ matrix.bin_name }}" stage/
+          Copy-Item LICENSE, LICENSE-UPSTREAM, NOTICE, README.md stage/
+          $archive = "dist/gworkspace-mcp-$version-$target.zip"
+          Compress-Archive -Path stage/* -DestinationPath $archive -Force
+
+      - name: Upload archive to draft release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          for attempt in 1 2 3; do
+            if gh release upload "${GITHUB_REF_NAME}" dist/gworkspace-mcp-* --clobber; then
+              exit 0
+            fi
+            echo "Upload attempt ${attempt} failed; retrying in 5s..."
+            sleep 5
+          done
+          exit 1
+
+  finalize:
+    name: Generate checksums and publish release
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download release archives
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          mkdir -p dist
+          gh release download "${GITHUB_REF_NAME}" \
+            --pattern '*.tar.gz' \
+            --pattern '*.zip' \
+            --dir dist \
+            --clobber
+
+      - name: Generate SHA256SUMS
+        run: |
+          cd dist
+          count=$(ls -1 gworkspace-mcp-*.tar.gz gworkspace-mcp-*.zip 2>/dev/null | wc -l)
+          if [ "$count" -ne 5 ]; then
+            echo "Expected 5 release archives, found ${count}" >&2
+            ls -la
+            exit 1
+          fi
+          LC_ALL=C sha256sum gworkspace-mcp-*.tar.gz gworkspace-mcp-*.zip > SHA256SUMS
+          cat SHA256SUMS
+
+      - name: Upload SHA256SUMS and publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release upload "${GITHUB_REF_NAME}" dist/SHA256SUMS --clobber
+          gh release edit "${GITHUB_REF_NAME}" --draft=false

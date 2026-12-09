@@ -1,0 +1,5446 @@
+{
+ "tools": [
+  {
+   "description": "Reads the content of a Google Document. Returns plain text by default. Use format='markdown' to get formatted content suitable for editing and re-uploading with replaceDocumentWithMarkdown, or format='json' for the raw document structure.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "documentId": {
+      "type": "string",
+      "description": "The document ID — the long string between /d/ and /edit in a Google Docs URL."
+     },
+     "format": {
+      "type": "string",
+      "enum": [
+       "text",
+       "json",
+       "markdown"
+      ],
+      "default": "text",
+      "description": "Output format: 'text' (plain text), 'json' (raw API structure, complex), 'markdown' (experimental conversion)."
+     },
+     "maxLength": {
+      "type": "number",
+      "description": "Maximum character limit for text output. If not specified, returns full document content. Use this to limit very large documents."
+     },
+     "tabId": {
+      "type": "string",
+      "description": "The ID of the specific tab to read. If not specified, reads the first tab (or legacy document.body for documents without tabs)."
+     },
+     "suggestionsViewMode": {
+      "type": "string",
+      "enum": [
+       "DEFAULT",
+       "SUGGESTIONS_INLINE",
+       "PREVIEW_SUGGESTIONS_ACCEPTED",
+       "PREVIEW_WITHOUT_SUGGESTIONS"
+      ],
+      "default": "PREVIEW_WITHOUT_SUGGESTIONS",
+      "description": "How to render suggestions: 'SUGGESTIONS_INLINE' shows pending insertions/deletions inline (use this for edit indices when suggestions exist), 'PREVIEW_SUGGESTIONS_ACCEPTED' previews with all suggestions applied, 'PREVIEW_WITHOUT_SUGGESTIONS' previews with all rejected (default)."
+     }
+    },
+    "required": [
+     "documentId"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "name": "readDocument"
+  },
+  {
+   "description": "Lists all tabs in a document with their IDs and hierarchy. Use the returned tab IDs with other tools' tabId parameter to target a specific tab.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "documentId": {
+      "type": "string",
+      "description": "The document ID — the long string between /d/ and /edit in a Google Docs URL."
+     },
+     "includeContent": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether to include a content summary for each tab (character count)."
+     }
+    },
+    "required": [
+     "documentId"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "name": "listTabs"
+  },
+  {
+   "description": "Renames a tab in a Google Docs document. Use listDocumentTabs to get tab IDs first.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "documentId": {
+      "type": "string",
+      "description": "The document ID — the long string between /d/ and /edit in a Google Docs URL."
+     },
+     "tabId": {
+      "type": "string",
+      "description": "The ID of the tab to rename. Use listDocumentTabs to get tab IDs."
+     },
+     "newTitle": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The new title for the tab."
+     }
+    },
+    "required": [
+     "documentId",
+     "tabId",
+     "newTitle"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "name": "renameTab"
+  },
+  {
+   "description": "Adds a new tab to a Google Docs document. Optionally set the tab title, position, parent tab (for nesting), and icon emoji. Returns the new tab's ID and properties.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "documentId": {
+      "type": "string",
+      "description": "The document ID — the long string between /d/ and /edit in a Google Docs URL."
+     },
+     "title": {
+      "type": "string",
+      "description": "The title for the new tab. If not specified, Google Docs assigns a default name."
+     },
+     "parentTabId": {
+      "type": "string",
+      "description": "The ID of an existing tab to nest this new tab under as a child. Use listDocumentTabs to get tab IDs. If not specified, the tab is created at the root level."
+     },
+     "index": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "The zero-based position among sibling tabs (within the same parent). If not specified, the tab is added at the end."
+     },
+     "iconEmoji": {
+      "type": "string",
+      "description": "An emoji to display as the tab icon (e.g., \"📋\")."
+     }
+    },
+    "required": [
+     "documentId"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "name": "addTab"
+  },
+  {
+   "description": "Appends plain text to the end of a document. For formatted content, use appendMarkdown instead.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "documentId": {
+      "type": "string",
+      "description": "The document ID — the long string between /d/ and /edit in a Google Docs URL."
+     },
+     "text": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The plain text to append to the end of the document."
+     },
+     "addNewlineIfNeeded": {
+      "type": "boolean",
+      "default": true,
+      "description": "Automatically add a newline before the appended text if the doc doesn't end with one."
+     },
+     "tabId": {
+      "type": "string",
+      "description": "The ID of the specific tab to append to. If not specified, appends to the first tab (or legacy document.body for documents without tabs)."
+     },
+     "suggestMode": {
+      "type": "boolean",
+      "default": false,
+      "description": "When true, append as a pending suggestion for review instead of a direct edit."
+     }
+    },
+    "required": [
+     "documentId",
+     "text"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "name": "appendText"
+  },
+  {
+   "description": "Inserts text at a specific character index within a document. Use readDocument with format='json' to determine the correct index.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "documentId": {
+      "type": "string",
+      "description": "The document ID — the long string between /d/ and /edit in a Google Docs URL."
+     },
+     "text": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The text to insert."
+     },
+     "index": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "1-based character index within the document body. Use readDocument with format='json' to inspect indices."
+     },
+     "tabId": {
+      "type": "string",
+      "description": "The ID of the specific tab to insert into. If not specified, inserts into the first tab (or legacy document.body for documents without tabs)."
+     },
+     "suggestMode": {
+      "type": "boolean",
+      "default": false,
+      "description": "When true, insert as a pending suggestion for review instead of a direct edit."
+     }
+    },
+    "required": [
+     "documentId",
+     "text",
+     "index"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "name": "insertText"
+  },
+  {
+   "description": "Deletes content within a character range [startIndex, endIndex) from a document. Use readDocument with format='json' to determine index positions.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "documentId": {
+      "type": "string",
+      "description": "The document ID — the long string between /d/ and /edit in a Google Docs URL."
+     },
+     "startIndex": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "1-based character index within the document body. The start of the range to delete (inclusive)."
+     },
+     "endIndex": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "1-based character index within the document body. The end of the range to delete (exclusive)."
+     },
+     "tabId": {
+      "type": "string",
+      "description": "The ID of the specific tab to delete from. If not specified, deletes from the first tab (or legacy document.body for documents without tabs)."
+     },
+     "suggestMode": {
+      "type": "boolean",
+      "default": false,
+      "description": "When true, propose the deletion as a pending suggestion for review instead of deleting directly."
+     }
+    },
+    "required": [
+     "documentId",
+     "startIndex",
+     "endIndex"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "name": "deleteRange"
+  },
+  {
+   "description": "Combines text replacement/insertion and formatting in one atomic operation. Can insert text at a position, replace a range or found text, apply formatting, or any combination. Use readGoogleDoc with format='json' to determine indices.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "documentId": {
+      "type": "string",
+      "description": "The document ID — the long string between /d/ and /edit in a Google Docs URL."
+     },
+     "target": {
+      "anyOf": [
+       {
+        "type": "object",
+        "properties": {
+         "startIndex": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Start of range (inclusive, 1-based)."
+         },
+         "endIndex": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "End of range (exclusive)."
+         }
+        },
+        "required": [
+         "startIndex",
+         "endIndex"
+        ],
+        "additionalProperties": false
+       },
+       {
+        "type": "object",
+        "properties": {
+         "textToFind": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The exact text string to locate."
+         },
+         "matchInstance": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 1,
+          "description": "Which instance of the text to target (1st, 2nd, etc.). Defaults to 1."
+         }
+        },
+        "required": [
+         "textToFind"
+        ],
+        "additionalProperties": false
+       },
+       {
+        "type": "object",
+        "properties": {
+         "insertionIndex": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Index to insert at (1-based)."
+         }
+        },
+        "required": [
+         "insertionIndex"
+        ],
+        "additionalProperties": false
+       }
+      ],
+      "description": "Target by range indices, text search, or insertion index."
+     },
+     "text": {
+      "type": "string",
+      "description": "New text to insert or replace with."
+     },
+     "style": {
+      "type": "object",
+      "properties": {
+       "bold": {
+        "type": "boolean",
+        "description": "Apply bold formatting."
+       },
+       "italic": {
+        "type": "boolean",
+        "description": "Apply italic formatting."
+       },
+       "underline": {
+        "type": "boolean",
+        "description": "Apply underline formatting."
+       },
+       "strikethrough": {
+        "type": "boolean",
+        "description": "Apply strikethrough formatting."
+       },
+       "fontSize": {
+        "type": "number",
+        "minimum": 1,
+        "description": "Set font size (in points, e.g., 12)."
+       },
+       "fontFamily": {
+        "type": "string",
+        "description": "Set font family (e.g., \"Arial\", \"Times New Roman\")."
+       },
+       "foregroundColor": {
+        "type": "string",
+        "description": "Set text color using hex format (e.g., \"#FF0000\")."
+       },
+       "backgroundColor": {
+        "type": "string",
+        "description": "Set text background color using hex format (e.g., \"#FFFF00\")."
+       },
+       "linkUrl": {
+        "type": "string",
+        "format": "uri",
+        "description": "Make the text a hyperlink pointing to this URL (http or https only)."
+       }
+      },
+      "additionalProperties": false,
+      "description": "Text formatting to apply."
+     },
+     "tabId": {
+      "type": "string",
+      "description": "The ID of the specific tab to operate on. If not specified, operates on the first tab."
+     },
+     "suggestMode": {
+      "type": "boolean",
+      "default": false,
+      "description": "When true, apply the modification as pending suggestions for review instead of direct edits."
+     }
+    },
+    "required": [
+     "documentId",
+     "target"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "name": "modifyText"
+  },
+  {
+   "description": "Replaces all occurrences of a text string throughout the document (or a specific tab). Returns the number of replacements made. Use an empty replaceText to delete all matches.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "documentId": {
+      "type": "string",
+      "description": "The document ID — the long string between /d/ and /edit in a Google Docs URL."
+     },
+     "findText": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The text to search for in the document."
+     },
+     "replaceText": {
+      "type": "string",
+      "description": "The replacement text. Use an empty string to delete all occurrences."
+     },
+     "matchCase": {
+      "type": "boolean",
+      "description": "Whether the search should be case-sensitive. Defaults to false."
+     },
+     "tabId": {
+      "type": "string",
+      "description": "Scope replacement to a specific tab. If omitted, replaces across all tabs."
+     },
+     "suggestMode": {
+      "type": "boolean",
+      "default": false,
+      "description": "When true, propose replacements as pending suggestions for review instead of replacing directly."
+     }
+    },
+    "required": [
+     "documentId",
+     "findText",
+     "replaceText"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "name": "findAndReplace"
+  },
+  {
+   "description": "Locates elements in a Google Document. With textQuery, returns the document index range (startIndex/endIndex) of every non-overlapping occurrence of the text — use each as a range for deleteRange or the text-styling tools, or its startIndex as an insertText location. With elementType \"paragraph\" or \"table\", lists those elements with their ranges and a text preview. Limitations: searches the first tab only (on multi-tab documents, tabs 2+ are not searched); paragraph listing covers top-level body paragraphs only, not paragraphs inside table cells (textQuery does search inside cells, but only one level deep — text in a table nested inside a table cell is not searched). At least one of textQuery or elementType is required.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "documentId": {
+      "type": "string",
+      "description": "The document ID — the long string between /d/ and /edit in a Google Docs URL."
+     },
+     "textQuery": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Exact text to locate. Returns one result per occurrence with its document index range."
+     },
+     "elementType": {
+      "type": "string",
+      "enum": [
+       "paragraph",
+       "table",
+       "list",
+       "image"
+      ],
+      "description": "List structural elements of this type. Only \"paragraph\" and \"table\" are supported; \"list\" and \"image\" are rejected."
+     }
+    },
+    "required": [
+     "documentId"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "name": "findElement"
+  },
+  {
+   "description": "Lists pending suggestion threads in a Google Doc, with the suggestion IDs needed for manageSuggestions (accept/reject/delete). Reads with suggestionsViewMode=SUGGESTIONS_INLINE across body, tabs, headers, footers and footnotes.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "documentId": {
+      "type": "string",
+      "description": "The document ID — the long string between /d/ and /edit in a Google Docs URL."
+     }
+    },
+    "required": [
+     "documentId"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "name": "listSuggestions"
+  },
+  {
+   "description": "Accepts, rejects or deletes pending suggestion threads in a Google Doc (created in Suggesting mode or via suggestMode=true writes). Call listSuggestions first to get suggestion IDs.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "documentId": {
+      "type": "string",
+      "description": "The document ID — the long string between /d/ and /edit in a Google Docs URL."
+     },
+     "action": {
+      "type": "string",
+      "enum": [
+       "accept",
+       "reject",
+       "delete"
+      ],
+      "description": "'accept' applies the suggestion (needs edit access), 'reject' discards it (needs edit access or authorship), 'delete' removes the thread (needs authorship)."
+     },
+     "suggestionIds": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "minLength": 1
+      },
+      "minItems": 1,
+      "description": "One or more suggestion thread IDs from listSuggestions (e.g. suggest.vcti8ewm4mww)."
+     }
+    },
+    "required": [
+     "documentId",
+     "action",
+     "suggestionIds"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "name": "manageSuggestions"
+  },
+  {
+   "description": "Inserts an empty table with the specified number of rows and columns at a character index in the document.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "documentId": {
+      "type": "string",
+      "description": "The document ID — the long string between /d/ and /edit in a Google Docs URL."
+     },
+     "rows": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Number of rows for the new table."
+     },
+     "columns": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Number of columns for the new table."
+     },
+     "index": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "1-based character index within the document body. Use readDocument with format='json' to inspect indices."
+     },
+     "tabId": {
+      "type": "string",
+      "description": "The ID of the specific tab to insert into. Use listDocumentTabs to get tab IDs. If not specified, inserts into the first tab."
+     }
+    },
+    "required": [
+     "documentId",
+     "rows",
+     "columns",
+     "index"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "name": "insertTable"
+  },
+  {
+   "description": "Inserts a table pre-populated with data at a specific index in the document. All cell content is inserted in a single operation. Optionally bolds the first row as a header. Ragged rows are padded with empty cells to match the widest row.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "documentId": {
+      "type": "string",
+      "description": "The document ID — the long string between /d/ and /edit in a Google Docs URL."
+     },
+     "data": {
+      "type": "array",
+      "items": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       },
+       "maxItems": 50
+      },
+      "minItems": 1,
+      "maxItems": 200,
+      "description": "A 2D array of strings representing the table contents. Each inner array is one row. Example: [[\"Name\", \"Age\"], [\"Alice\", \"30\"], [\"Bob\", \"25\"]]"
+     },
+     "index": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "1-based character index within the document body where the table should be inserted. Use readDocument with format='json' to inspect indices."
+     },
+     "hasHeaderRow": {
+      "type": "boolean",
+      "default": false,
+      "description": "If true, the first row is treated as a header and its text will be bolded."
+     },
+     "tabId": {
+      "type": "string",
+      "description": "The ID of the specific tab to insert into. Use listDocumentTabs to get tab IDs. If not specified, inserts into the first tab."
+     }
+    },
+    "required": [
+     "documentId",
+     "data",
+     "index"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "name": "insertTableWithData"
+  },
+  {
+   "description": "Inserts a page break at a character index in the document.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "documentId": {
+      "type": "string",
+      "description": "The document ID — the long string between /d/ and /edit in a Google Docs URL."
+     },
+     "index": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "1-based character index within the document body. Use readDocument with format='json' to inspect indices."
+     },
+     "tabId": {
+      "type": "string",
+      "description": "The ID of the specific tab to insert into. Use listDocumentTabs to get tab IDs. If not specified, inserts into the first tab."
+     }
+    },
+    "required": [
+     "documentId",
+     "index"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "name": "insertPageBreak"
+  },
+  {
+   "description": "Inserts a section break at a character index in the document. A section break starts a new section whose style (page orientation, margins, columns, page numbering) can then be customized with updateSectionStyle. Use sectionType=\"NEXT_PAGE\" when you want the new section to start on a fresh page (required for mixing portrait and landscape pages in a single document) and \"CONTINUOUS\" when the new section should begin inline without a page break.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "documentId": {
+      "type": "string",
+      "description": "The document ID — the long string between /d/ and /edit in a Google Docs URL."
+     },
+     "index": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "1-based character index within the document body where the section break will be inserted. Use readDocument with format='json' to inspect indices."
+     },
+     "sectionType": {
+      "type": "string",
+      "enum": [
+       "NEXT_PAGE",
+       "CONTINUOUS"
+      ],
+      "default": "NEXT_PAGE",
+      "description": "The type of section break. NEXT_PAGE starts the new section on the next page (required to change page orientation). CONTINUOUS starts the new section inline without a page break. Defaults to NEXT_PAGE."
+     },
+     "tabId": {
+      "type": "string",
+      "description": "The ID of the specific tab to insert into. Use listDocumentTabs to get tab IDs. If not specified, inserts into the first tab."
+     }
+    },
+    "required": [
+     "documentId",
+     "index"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "name": "insertSectionBreak"
+  },
+  {
+   "description": "Updates the style of a section identified by a character range. The range must cover the section whose style is changing — typically from the character right after an inserted section break to any index inside that section. Supports flipping page orientation (landscape <-> portrait), setting margins, and changing the section type. Common workflow for a landscape page: call insertSectionBreak with sectionType=\"NEXT_PAGE\" before the landscape content, call insertSectionBreak again after it, then call updateSectionStyle on the range between the two breaks with flipPageOrientation=true.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "documentId": {
+      "type": "string",
+      "description": "The document ID — the long string between /d/ and /edit in a Google Docs URL."
+     },
+     "startIndex": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "The starting index of the range covering the section to style (inclusive, 1-based). Typically the index immediately after the section break that opened this section."
+     },
+     "endIndex": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "The ending index of the range covering the section to style (exclusive). Any index inside the section works — the style applies to the whole section."
+     },
+     "flipPageOrientation": {
+      "type": "boolean",
+      "description": "If true, swaps the section page width and height (effectively toggling between portrait and landscape). If false, keeps the default document orientation."
+     },
+     "sectionType": {
+      "type": "string",
+      "enum": [
+       "SECTION_TYPE_UNSPECIFIED",
+       "CONTINUOUS",
+       "NEXT_PAGE"
+      ],
+      "description": "Changes the section type after the break. Usually set at insert time via insertSectionBreak, but can be updated here."
+     },
+     "marginTop": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Top margin of the section in points (1 inch = 72 points)."
+     },
+     "marginBottom": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Bottom margin of the section in points."
+     },
+     "marginLeft": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Left margin of the section in points."
+     },
+     "marginRight": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Right margin of the section in points."
+     },
+     "pageNumberStart": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Page number to start the section from. If unset, numbering continues from the previous section."
+     },
+     "tabId": {
+      "type": "string",
+      "description": "The ID of the specific tab to update. Use listDocumentTabs to get tab IDs. If not specified, targets the first tab."
+     }
+    },
+    "required": [
+     "documentId",
+     "startIndex",
+     "endIndex"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "name": "updateSectionStyle"
+  },
+  {
+   "description": "Inserts an inline image into a Google Document. Provide either a publicly accessible URL or a local file path. Local files are automatically uploaded to Google Drive before insertion.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "documentId": {
+      "type": "string",
+      "description": "The document ID — the long string between /d/ and /edit in a Google Docs URL."
+     },
+     "imageUrl": {
+      "type": "string",
+      "format": "uri",
+      "description": "Publicly accessible URL to the image (http:// or https://)."
+     },
+     "localImagePath": {
+      "type": "string",
+      "description": "Absolute path to a local image file (supports .jpg, .jpeg, .png, .gif, .bmp, .webp, .svg). The file will be uploaded to Google Drive."
+     },
+     "index": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "1-based character index in the document body where the image should be inserted. Use readDocument with format='json' to inspect indices."
+     },
+     "width": {
+      "type": "number",
+      "minimum": 1,
+      "description": "Width of the image in points."
+     },
+     "height": {
+      "type": "number",
+      "minimum": 1,
+      "description": "Height of the image in points."
+     },
+     "tabId": {
+      "type": "string",
+      "description": "The ID of the specific tab to insert into. Use listDocumentTabs to get tab IDs. If not specified, inserts into the first tab."
+     }
+    },
+    "required": [
+     "documentId",
+     "index"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "name": "insertImage"
+  },
+  {
+   "description": "Inserts a Google Docs date smart chip at a specific paragraph location. This creates a real date element, not plain text.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "documentId": {
+      "type": "string",
+      "description": "The document ID — the long string between /d/ and /edit in a Google Docs URL."
+     },
+     "index": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "1-based character index within an existing paragraph where the date chip should be inserted."
+     },
+     "date": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Date or date-time input parseable by JavaScript Date, e.g. \"2026-05-07T15:30:00+09:00\"."
+     },
+     "timeZoneId": {
+      "type": "string",
+      "description": "Optional CLDR/IANA time zone, e.g. \"Asia/Tokyo\"."
+     },
+     "locale": {
+      "type": "string",
+      "description": "Optional locale, e.g. \"ja\" or \"en\"."
+     },
+     "dateFormat": {
+      "type": "string",
+      "enum": [
+       "DATE_FORMAT_UNSPECIFIED",
+       "DATE_FORMAT_MONTH_DAY_ABBREVIATED",
+       "DATE_FORMAT_MONTH_DAY_FULL",
+       "DATE_FORMAT_MONTH_DAY_YEAR_ABBREVIATED",
+       "DATE_FORMAT_ISO8601"
+      ],
+      "description": "How the date portion should be displayed."
+     },
+     "timeFormat": {
+      "type": "string",
+      "enum": [
+       "TIME_FORMAT_UNSPECIFIED",
+       "TIME_FORMAT_DISABLED",
+       "TIME_FORMAT_HOUR_MINUTE",
+       "TIME_FORMAT_HOUR_MINUTE_TIMEZONE"
+      ],
+      "description": "How the time portion should be displayed."
+     },
+     "tabId": {
+      "type": "string",
+      "description": "Optional target tab ID."
+     }
+    },
+    "required": [
+     "documentId",
+     "index",
+     "date"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "name": "insertDateChip"
+  },
+  {
+   "description": "Inserts a Google Docs person smart chip at a specific paragraph location using an email address.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "documentId": {
+      "type": "string",
+      "description": "The document ID — the long string between /d/ and /edit in a Google Docs URL."
+     },
+     "index": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "1-based character index within an existing paragraph where the person chip should be inserted."
+     },
+     "email": {
+      "type": "string",
+      "format": "email",
+      "description": "Email address linked to the person smart chip."
+     },
+     "name": {
+      "type": "string",
+      "description": "Optional display name hint when Google Docs resolves the person mention."
+     },
+     "tabId": {
+      "type": "string",
+      "description": "Optional target tab ID."
+     }
+    },
+    "required": [
+     "documentId",
+     "index",
+     "email"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "name": "insertPerson"
+  },
+  {
+   "description": "Inserts a Google Docs rich link smart chip at a specific paragraph location. Use for Google resource links such as Drive files or Calendar events.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "documentId": {
+      "type": "string",
+      "description": "The document ID — the long string between /d/ and /edit in a Google Docs URL."
+     },
+     "index": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "1-based character index within an existing paragraph where the rich link should be inserted."
+     },
+     "uri": {
+      "type": "string",
+      "format": "uri",
+      "description": "URI of the Google resource for the rich link smart chip."
+     },
+     "mimeType": {
+      "type": "string",
+      "description": "Optional MIME type of the linked resource, if known."
+     },
+     "title": {
+      "type": "string",
+      "description": "Optional title hint. Google Docs may still resolve and display the canonical resource title."
+     },
+     "tabId": {
+      "type": "string",
+      "description": "Optional target tab ID."
+     }
+    },
+    "required": [
+     "documentId",
+     "index",
+     "uri"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "name": "insertRichLink"
+  },
+  {
+   "description": "Lists smart chips in a Google Document, including date elements, person mentions, and rich links.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "documentId": {
+      "type": "string",
+      "description": "The document ID — the long string between /d/ and /edit in a Google Docs URL."
+     },
+     "tabId": {
+      "type": "string",
+      "description": "The ID of the specific tab to inspect. If not specified, inspects the first tab or legacy document body."
+     }
+    },
+    "required": [
+     "documentId"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "name": "listSmartChips"
+  },
+  {
+   "description": "Clones a source Google Docs table into a target document, preserving text, column widths, row styles, cell styles, and pinned header rows where supported.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "documentId": {
+      "type": "string",
+      "description": "The document ID — the long string between /d/ and /edit in a Google Docs URL."
+     },
+     "sourceDocumentId": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Document ID containing the source table template."
+     },
+     "sourceTableId": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Source MCP table ID from listDocumentTables."
+     },
+     "index": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "1-based character index in the target document where the cloned table should be inserted."
+     },
+     "sourceTabId": {
+      "type": "string",
+      "description": "Optional tab ID for the source document table."
+     },
+     "targetTabId": {
+      "type": "string",
+      "description": "Optional tab ID for the target document insertion point."
+     },
+     "copyColumnWidths": {
+      "type": "boolean",
+      "default": true,
+      "description": "Copy fixed column widths from the source table."
+     },
+     "copyRowStyles": {
+      "type": "boolean",
+      "default": true,
+      "description": "Copy row min height and overflow settings from the source table."
+     },
+     "copyCellStyles": {
+      "type": "boolean",
+      "default": true,
+      "description": "Copy cell-level formatting such as background, padding, alignment, and borders."
+     },
+     "copyPinnedHeaderRows": {
+      "type": "boolean",
+      "default": true,
+      "description": "Copy pinned header rows from the source table when present."
+     },
+     "copyHeaderBold": {
+      "type": "boolean",
+      "default": true,
+      "description": "Apply bold text to cloned cells whose source cell text was bold."
+     }
+    },
+    "required": [
+     "documentId",
+     "sourceDocumentId",
+     "sourceTableId",
+     "index"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "name": "cloneTable"
+  },
+  {
+   "description": "Lists tables in a Google Document with stable MCP table IDs, ranges, and dimensions. Use this before table-specific editing tools.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "documentId": {
+      "type": "string",
+      "description": "The document ID — the long string between /d/ and /edit in a Google Docs URL."
+     },
+     "tabId": {
+      "type": "string",
+      "description": "The ID of the specific tab to inspect. If not specified, inspects the first tab or legacy document body."
+     }
+    },
+    "required": [
+     "documentId"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "name": "listDocumentTables"
+  },
+  {
+   "description": "Returns detailed structure for a table in a Google Document, including row/column counts and extracted cell text.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "documentId": {
+      "type": "string",
+      "description": "The document ID — the long string between /d/ and /edit in a Google Docs URL."
+     },
+     "tableId": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The MCP table ID returned by listDocumentTables, for example \"table:body:0\"."
+     },
+     "tabId": {
+      "type": "string",
+      "description": "The ID of the specific tab to inspect. If not specified, inspects the first tab or legacy document body."
+     }
+    },
+    "required": [
+     "documentId",
+     "tableId"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "name": "getTableStructure"
+  },
+  {
+   "description": "Finds heading-based sections in a Google Document and reports heading ranges plus the first table that follows each heading.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "documentId": {
+      "type": "string",
+      "description": "The document ID — the long string between /d/ and /edit in a Google Docs URL."
+     },
+     "headings": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "minLength": 1
+      },
+      "minItems": 1,
+      "maxItems": 50,
+      "description": "List of exact heading texts to locate in the document."
+     },
+     "tabId": {
+      "type": "string",
+      "description": "The ID of the specific tab to inspect. If not specified, inspects the first tab or legacy document body."
+     }
+    },
+    "required": [
+     "documentId",
+     "headings"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "name": "findSectionsByHeading"
+  },
+  {
+   "description": "Replaces the plain-text contents of a single row in an existing Google Docs table while preserving the table structure and formatting.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "documentId": {
+      "type": "string",
+      "description": "The document ID — the long string between /d/ and /edit in a Google Docs URL."
+     },
+     "tableId": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The MCP table ID returned by listDocumentTables, for example \"table:body:0\"."
+     },
+     "rowIndex": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Zero-based row index to replace."
+     },
+     "values": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "maxItems": 50,
+      "description": "Plain-text values to place into the row cells from left to right."
+     },
+     "tabId": {
+      "type": "string",
+      "description": "The ID of the specific tab containing the table. If not specified, uses the first tab or legacy document body."
+     }
+    },
+    "required": [
+     "documentId",
+     "tableId",
+     "rowIndex",
+     "values"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "name": "replaceTableRowData"
+  },
+  {
+   "description": "Deletes one or more rows from an existing Google Docs table without replacing the whole document.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "documentId": {
+      "type": "string",
+      "description": "The document ID — the long string between /d/ and /edit in a Google Docs URL."
+     },
+     "tableId": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The MCP table ID returned by listDocumentTables, for example \"table:body:0\"."
+     },
+     "rowStart": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Zero-based starting row index to delete."
+     },
+     "rowCount": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Number of rows to delete."
+     },
+     "tabId": {
+      "type": "string",
+      "description": "The ID of the specific tab containing the table. If not specified, uses the first tab or legacy document body."
+     }
+    },
+    "required": [
+     "documentId",
+     "tableId",
+     "rowStart",
+     "rowCount"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "name": "deleteTableRows"
+  },
+  {
+   "description": "Applies character-level formatting (bold, italic, color, font, etc.) to text identified by a character range or by searching for a text string. This is the primary tool for styling text in a document.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "documentId": {
+      "type": "string",
+      "description": "The document ID — the long string between /d/ and /edit in a Google Docs URL."
+     },
+     "target": {
+      "anyOf": [
+       {
+        "type": "object",
+        "properties": {
+         "startIndex": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "The starting index of the text range (inclusive, starts from 1)."
+         },
+         "endIndex": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "The ending index of the text range (exclusive)."
+         }
+        },
+        "required": [
+         "startIndex",
+         "endIndex"
+        ],
+        "additionalProperties": false
+       },
+       {
+        "type": "object",
+        "properties": {
+         "textToFind": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The exact text string to locate."
+         },
+         "matchInstance": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 1,
+          "description": "Which instance of the text to target (1st, 2nd, etc.). Defaults to 1."
+         }
+        },
+        "required": [
+         "textToFind"
+        ],
+        "additionalProperties": false
+       }
+      ],
+      "description": "Specify the target range either by start/end indices or by finding specific text."
+     },
+     "style": {
+      "type": "object",
+      "properties": {
+       "bold": {
+        "type": "boolean",
+        "description": "Apply bold formatting."
+       },
+       "italic": {
+        "type": "boolean",
+        "description": "Apply italic formatting."
+       },
+       "underline": {
+        "type": "boolean",
+        "description": "Apply underline formatting."
+       },
+       "strikethrough": {
+        "type": "boolean",
+        "description": "Apply strikethrough formatting."
+       },
+       "fontSize": {
+        "type": "number",
+        "minimum": 1,
+        "description": "Set font size (in points, e.g., 12)."
+       },
+       "fontFamily": {
+        "type": "string",
+        "description": "Set font family (e.g., \"Arial\", \"Times New Roman\")."
+       },
+       "foregroundColor": {
+        "type": "string",
+        "description": "Set text color using hex format (e.g., \"#FF0000\")."
+       },
+       "backgroundColor": {
+        "type": "string",
+        "description": "Set text background color using hex format (e.g., \"#FFFF00\")."
+       },
+       "linkUrl": {
+        "type": "string",
+        "format": "uri",
+        "description": "Make the text a hyperlink pointing to this URL (http or https only)."
+       }
+      },
+      "additionalProperties": false,
+      "description": "The text styling to apply."
+     },
+     "tabId": {
+      "type": "string",
+      "description": "The ID of the specific tab to apply formatting in. Use listDocumentTabs to get tab IDs. If not specified, operates on the first tab."
+     },
+     "suggestMode": {
+      "type": "boolean",
+      "default": false,
+      "description": "When true, apply as pending suggestions for review instead of direct edits."
+     }
+    },
+    "required": [
+     "documentId",
+     "target",
+     "style"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "name": "applyTextStyle"
+  },
+  {
+   "description": "Applies character-level formatting (bold, italic, color, font, etc.) to MANY ranges in a single tool call, instead of one applyTextStyle call per range. Built for scripts that colour dozens or hundreds of cues: do one readDocument (format=\"json\") pass, compute every range from that one read, then pass them all here as one operations[] array. Internally chunks into batches of up to 50 requests per Docs API call (Google's per-request-array limit), so 100+ operations still cost only 2-3 API calls instead of 100+ round trips.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "documentId": {
+      "type": "string",
+      "description": "The document ID — the long string between /d/ and /edit in a Google Docs URL."
+     },
+     "operations": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "target": {
+         "anyOf": [
+          {
+           "type": "object",
+           "properties": {
+            "startIndex": {
+             "type": "integer",
+             "minimum": 1,
+             "description": "The starting index of the text range (inclusive, starts from 1)."
+            },
+            "endIndex": {
+             "type": "integer",
+             "minimum": 1,
+             "description": "The ending index of the text range (exclusive)."
+            }
+           },
+           "required": [
+            "startIndex",
+            "endIndex"
+           ],
+           "additionalProperties": false
+          },
+          {
+           "type": "object",
+           "properties": {
+            "textToFind": {
+             "type": "string",
+             "minLength": 1,
+             "description": "The exact text string to locate."
+            },
+            "matchInstance": {
+             "type": "integer",
+             "minimum": 1,
+             "default": 1,
+             "description": "Which instance of the text to target (1st, 2nd, etc.). Defaults to 1."
+            }
+           },
+           "required": [
+            "textToFind"
+           ],
+           "additionalProperties": false
+          }
+         ],
+         "description": "This operation's target range, either by start/end indices or by finding specific text."
+        },
+        "style": {
+         "type": "object",
+         "properties": {
+          "bold": {
+           "type": "boolean",
+           "description": "Apply bold formatting."
+          },
+          "italic": {
+           "type": "boolean",
+           "description": "Apply italic formatting."
+          },
+          "underline": {
+           "type": "boolean",
+           "description": "Apply underline formatting."
+          },
+          "strikethrough": {
+           "type": "boolean",
+           "description": "Apply strikethrough formatting."
+          },
+          "fontSize": {
+           "type": "number",
+           "minimum": 1,
+           "description": "Set font size (in points, e.g., 12)."
+          },
+          "fontFamily": {
+           "type": "string",
+           "description": "Set font family (e.g., \"Arial\", \"Times New Roman\")."
+          },
+          "foregroundColor": {
+           "type": "string",
+           "description": "Set text color using hex format (e.g., \"#FF0000\")."
+          },
+          "backgroundColor": {
+           "type": "string",
+           "description": "Set text background color using hex format (e.g., \"#FFFF00\")."
+          },
+          "linkUrl": {
+           "type": "string",
+           "format": "uri",
+           "description": "Make the text a hyperlink pointing to this URL (http or https only)."
+          }
+         },
+         "additionalProperties": false,
+         "description": "The text styling to apply for this operation."
+        }
+       },
+       "required": [
+        "target",
+        "style"
+       ],
+       "additionalProperties": false
+      },
+      "minItems": 1,
+      "maxItems": 500,
+      "description": "List of {target, style} operations to apply in as few Docs API calls as possible. Prefer startIndex/endIndex ranges (computed once from a single readDocument JSON pass) over textToFind — each textToFind target is resolved with its own document read before the batch write, which adds back the round-trips this tool exists to avoid."
+     },
+     "tabId": {
+      "type": "string",
+      "description": "The ID of the specific tab to apply formatting in. Applies to every operation in this call. If not specified, operates on the first tab."
+     },
+     "suggestMode": {
+      "type": "boolean",
+      "default": false,
+      "description": "When true, apply as pending suggestions for review instead of direct edits."
+     }
+    },
+    "required": [
+     "documentId",
+     "operations"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "name": "batchApplyTextStyle"
+  },
+  {
+   "description": "Applies paragraph-level formatting (alignment, spacing, heading styles) to paragraphs identified by a character range or by searching for text. Use namedStyleType to set heading levels (HEADING_1 through HEADING_6).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "documentId": {
+      "type": "string",
+      "description": "The document ID — the long string between /d/ and /edit in a Google Docs URL."
+     },
+     "target": {
+      "anyOf": [
+       {
+        "type": "object",
+        "properties": {
+         "startIndex": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "The starting index of the text range (inclusive, starts from 1)."
+         },
+         "endIndex": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "The ending index of the text range (exclusive)."
+         }
+        },
+        "required": [
+         "startIndex",
+         "endIndex"
+        ],
+        "additionalProperties": false
+       },
+       {
+        "type": "object",
+        "properties": {
+         "textToFind": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The exact text string to locate."
+         },
+         "matchInstance": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 1,
+          "description": "Which instance of the text to target (1st, 2nd, etc.). Defaults to 1."
+         }
+        },
+        "required": [
+         "textToFind"
+        ],
+        "additionalProperties": false
+       },
+       {
+        "type": "object",
+        "properties": {
+         "indexWithinParagraph": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "An index located anywhere within the target paragraph."
+         }
+        },
+        "required": [
+         "indexWithinParagraph"
+        ],
+        "additionalProperties": false
+       }
+      ],
+      "description": "Specify the target paragraph either by start/end indices, by finding text within it, or by providing an index within it."
+     },
+     "style": {
+      "type": "object",
+      "properties": {
+       "alignment": {
+        "type": "string",
+        "enum": [
+         "START",
+         "END",
+         "CENTER",
+         "JUSTIFIED"
+        ],
+        "description": "Paragraph alignment. START=left for LTR languages, END=right for LTR languages."
+       },
+       "indentStart": {
+        "type": "number",
+        "minimum": 0,
+        "description": "Left indentation in points."
+       },
+       "indentEnd": {
+        "type": "number",
+        "minimum": 0,
+        "description": "Right indentation in points."
+       },
+       "spaceAbove": {
+        "type": "number",
+        "minimum": 0,
+        "description": "Space before the paragraph in points."
+       },
+       "spaceBelow": {
+        "type": "number",
+        "minimum": 0,
+        "description": "Space after the paragraph in points."
+       },
+       "namedStyleType": {
+        "type": "string",
+        "enum": [
+         "NORMAL_TEXT",
+         "TITLE",
+         "SUBTITLE",
+         "HEADING_1",
+         "HEADING_2",
+         "HEADING_3",
+         "HEADING_4",
+         "HEADING_5",
+         "HEADING_6"
+        ],
+        "description": "Apply a built-in named paragraph style (e.g., HEADING_1)."
+       },
+       "keepWithNext": {
+        "type": "boolean",
+        "description": "Keep this paragraph together with the next one on the same page."
+       }
+      },
+      "additionalProperties": false,
+      "description": "The paragraph styling to apply."
+     },
+     "tabId": {
+      "type": "string",
+      "description": "The ID of the specific tab to apply formatting in. Use listDocumentTabs to get tab IDs. If not specified, operates on the first tab."
+     },
+     "suggestMode": {
+      "type": "boolean",
+      "default": false,
+      "description": "When true, apply as pending suggestions for review instead of direct edits."
+     }
+    },
+    "required": [
+     "documentId",
+     "target",
+     "style"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "name": "applyParagraphStyle"
+  },
+  {
+   "description": "Applies cell-level formatting to a Google Docs table range, including background color, alignment, padding, and borders.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "documentId": {
+      "type": "string",
+      "description": "The document ID — the long string between /d/ and /edit in a Google Docs URL."
+     },
+     "tableId": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The MCP table ID returned by listDocumentTables."
+     },
+     "rowStart": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Zero-based starting row index."
+     },
+     "rowEnd": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Zero-based ending row index (inclusive)."
+     },
+     "columnStart": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Zero-based starting column index."
+     },
+     "columnEnd": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Zero-based ending column index (inclusive)."
+     },
+     "backgroundColor": {
+      "type": "string",
+      "description": "Cell background color, e.g. \"#D9E2F3\"."
+     },
+     "contentAlignment": {
+      "type": "string",
+      "enum": [
+       "TOP",
+       "MIDDLE",
+       "BOTTOM"
+      ],
+      "description": "Vertical content alignment inside cells."
+     },
+     "paddingTopPt": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Top padding in points."
+     },
+     "paddingBottomPt": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Bottom padding in points."
+     },
+     "paddingLeftPt": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Left padding in points."
+     },
+     "paddingRightPt": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Right padding in points."
+     },
+     "tabId": {
+      "type": "string",
+      "description": "Optional target tab ID."
+     }
+    },
+    "required": [
+     "documentId",
+     "tableId",
+     "rowStart",
+     "rowEnd",
+     "columnStart",
+     "columnEnd"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "name": "updateTableCellStyle"
+  },
+  {
+   "description": "Applies table border styles to a Google Docs table range. Supports top/bottom/left/right borders across a cell range.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "documentId": {
+      "type": "string",
+      "description": "The document ID — the long string between /d/ and /edit in a Google Docs URL."
+     },
+     "tableId": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The MCP table ID returned by listDocumentTables."
+     },
+     "rowStart": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Zero-based starting row index."
+     },
+     "rowEnd": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Zero-based ending row index (inclusive)."
+     },
+     "columnStart": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Zero-based starting column index."
+     },
+     "columnEnd": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Zero-based ending column index (inclusive)."
+     },
+     "top": {
+      "type": "object",
+      "properties": {
+       "color": {
+        "type": "string"
+       },
+       "widthPt": {
+        "type": "number",
+        "minimum": 0
+       },
+       "dashStyle": {
+        "type": "string",
+        "enum": [
+         "SOLID",
+         "DASHED",
+         "DOTTED"
+        ]
+       }
+      },
+      "additionalProperties": false
+     },
+     "bottom": {
+      "$ref": "#/properties/top"
+     },
+     "left": {
+      "$ref": "#/properties/top"
+     },
+     "right": {
+      "$ref": "#/properties/top"
+     },
+     "tabId": {
+      "type": "string",
+      "description": "Optional target tab ID."
+     }
+    },
+    "required": [
+     "documentId",
+     "tableId",
+     "rowStart",
+     "rowEnd",
+     "columnStart",
+     "columnEnd"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "name": "updateTableBorders"
+  },
+  {
+   "description": "Sets fixed widths for one or more columns in an existing Google Docs table.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "documentId": {
+      "type": "string",
+      "description": "The document ID — the long string between /d/ and /edit in a Google Docs URL."
+     },
+     "tableId": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The MCP table ID returned by listDocumentTables."
+     },
+     "columnIndices": {
+      "type": "array",
+      "items": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "minItems": 1,
+      "description": "Zero-based column indices to update."
+     },
+     "widthPt": {
+      "type": "number",
+      "minimum": 1,
+      "description": "Fixed width in points."
+     },
+     "tabId": {
+      "type": "string",
+      "description": "Optional target tab ID."
+     }
+    },
+    "required": [
+     "documentId",
+     "tableId",
+     "columnIndices",
+     "widthPt"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "name": "updateTableColumnWidth"
+  },
+  {
+   "description": "Applies row-level styling to a Google Docs table, including minimum row height and optional pinned header rows.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "documentId": {
+      "type": "string",
+      "description": "The document ID — the long string between /d/ and /edit in a Google Docs URL."
+     },
+     "tableId": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The MCP table ID returned by listDocumentTables."
+     },
+     "rowIndices": {
+      "type": "array",
+      "items": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "minItems": 1,
+      "description": "Zero-based row indices to style."
+     },
+     "minRowHeightPt": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Minimum row height in points."
+     },
+     "preventOverflow": {
+      "type": "boolean",
+      "description": "Whether row content should avoid overflowing outside the row."
+     },
+     "pinnedHeaderRowsCount": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Optional number of header rows to pin at the top of the table."
+     },
+     "tabId": {
+      "type": "string",
+      "description": "Optional target tab ID."
+     }
+    },
+    "required": [
+     "documentId",
+     "tableId",
+     "rowIndices"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "name": "updateTableRowStyle"
+  },
+  {
+   "description": "Lists all comments in a document with their IDs, authors, status, and quoted text. Returns data needed to call getComment, replyToComment, resolveComment, or deleteComment.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "documentId": {
+      "type": "string",
+      "description": "The document ID — the long string between /d/ and /edit in a Google Docs URL."
+     }
+    },
+    "required": [
+     "documentId"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "name": "listComments"
+  },
+  {
+   "description": "Gets a specific comment and its full reply thread. Use listComments first to find the comment ID.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "documentId": {
+      "type": "string",
+      "description": "The document ID — the long string between /d/ and /edit in a Google Docs URL."
+     },
+     "commentId": {
+      "type": "string",
+      "description": "The ID of the comment to retrieve"
+     }
+    },
+    "required": [
+     "documentId",
+     "commentId"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "name": "getComment"
+  },
+  {
+   "description": "Adds a comment to the document at the specified text range. Use listComments to retrieve the comment ID after creation. Note: programmatically created comments appear in the comments panel but may not show as anchored highlights in the document UI.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "documentId": {
+      "type": "string",
+      "description": "The document ID — the long string between /d/ and /edit in a Google Docs URL."
+     },
+     "startIndex": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "The starting index of the text range (inclusive, starts from 1)."
+     },
+     "endIndex": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "The ending index of the text range (exclusive)."
+     },
+     "content": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The text content of the comment."
+     }
+    },
+    "required": [
+     "documentId",
+     "startIndex",
+     "endIndex",
+     "content"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "name": "addComment"
+  },
+  {
+   "description": "Adds a reply to an existing comment thread. Use listComments or getComment to find the comment ID.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "documentId": {
+      "type": "string",
+      "description": "The document ID — the long string between /d/ and /edit in a Google Docs URL."
+     },
+     "commentId": {
+      "type": "string",
+      "description": "The ID of the comment to reply to"
+     },
+     "content": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The text content of the reply."
+     }
+    },
+    "required": [
+     "documentId",
+     "commentId",
+     "content"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "name": "replyToComment"
+  },
+  {
+   "description": "Marks a comment as resolved. Note: resolved status may not persist in the Google Docs UI due to a Drive API limitation.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "documentId": {
+      "type": "string",
+      "description": "The document ID — the long string between /d/ and /edit in a Google Docs URL."
+     },
+     "commentId": {
+      "type": "string",
+      "description": "The ID of the comment to resolve"
+     }
+    },
+    "required": [
+     "documentId",
+     "commentId"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "name": "resolveComment"
+  },
+  {
+   "description": "Permanently deletes a comment and all its replies from the document.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "documentId": {
+      "type": "string",
+      "description": "The document ID — the long string between /d/ and /edit in a Google Docs URL."
+     },
+     "commentId": {
+      "type": "string",
+      "description": "The ID of the comment to delete"
+     }
+    },
+    "required": [
+     "documentId",
+     "commentId"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "name": "deleteComment"
+  },
+  {
+   "description": "Lists Google Documents in your Drive, optionally filtered by name or content. Use modifiedAfter to find recently changed documents.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "maxResults": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100,
+      "default": 20,
+      "description": "Maximum number of documents to return (1-100)."
+     },
+     "query": {
+      "type": "string",
+      "description": "Search query to filter documents by name or content."
+     },
+     "orderBy": {
+      "type": "string",
+      "enum": [
+       "name",
+       "modifiedTime",
+       "createdTime"
+      ],
+      "default": "modifiedTime",
+      "description": "Sort order for results."
+     },
+     "modifiedAfter": {
+      "type": "string",
+      "description": "Only return documents modified after this date (ISO 8601 format, e.g., \"2024-01-01\")."
+     }
+    },
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "name": "listDocuments"
+  },
+  {
+   "description": "Searches for documents by name, content, or both. Use listDocuments for browsing and this tool for targeted queries.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "query": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Search term to find in document names or content."
+     },
+     "searchIn": {
+      "type": "string",
+      "enum": [
+       "name",
+       "content",
+       "both"
+      ],
+      "default": "both",
+      "description": "Where to search: document names, content, or both."
+     },
+     "maxResults": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 50,
+      "default": 10,
+      "description": "Maximum number of results to return."
+     },
+     "modifiedAfter": {
+      "type": "string",
+      "description": "Only return documents modified after this date (ISO 8601 format, e.g., \"2024-01-01\")."
+     }
+    },
+    "required": [
+     "query"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "name": "searchDocuments"
+  },
+  {
+   "description": "Lists files across Google Drive with optional filtering by type, folder, and ownership. Unlike listDocuments (which only returns Google Docs), this tool works with all file types (Sheets, PDFs, images, folders, etc.) and supports sort direction and size-based ordering. Use mimeType shortcuts: \"document\", \"spreadsheet\", \"presentation\", \"folder\", \"form\", \"pdf\", \"zip\" or pass any full MIME type string.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "maxResults": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100,
+      "default": 20,
+      "description": "Maximum number of files to return (1-100)."
+     },
+     "mimeType": {
+      "type": "string",
+      "description": "Filter by file type. Shortcuts: \"document\", \"spreadsheet\", \"presentation\", \"folder\", \"form\", \"pdf\", \"zip\". Or pass a full MIME type (e.g. \"image/png\")."
+     },
+     "folderId": {
+      "type": "string",
+      "description": "Only return files directly inside this folder. Use \"root\" for the top-level Drive. Omit to search across all folders."
+     },
+     "orderBy": {
+      "type": "string",
+      "enum": [
+       "name",
+       "modifiedTime",
+       "createdTime",
+       "quotaBytesUsed"
+      ],
+      "default": "modifiedTime",
+      "description": "Field to sort results by. \"quotaBytesUsed\" sorts by file size (note: Google-native files report 0)."
+     },
+     "sortDirection": {
+      "type": "string",
+      "enum": [
+       "asc",
+       "desc"
+      ],
+      "default": "desc",
+      "description": "Sort direction: \"asc\" for oldest/smallest first, \"desc\" for newest/largest first."
+     },
+     "ownedByMe": {
+      "type": "boolean",
+      "description": "If true, only return files owned by the authenticated user."
+     },
+     "sharedWithMe": {
+      "type": "boolean",
+      "description": "If true, only return files shared with the authenticated user (excludes files they own). Cannot be combined with ownedByMe."
+     },
+     "modifiedAfter": {
+      "type": "string",
+      "description": "Only return files modified after this date (ISO 8601 format, e.g. \"2024-01-01\")."
+     }
+    },
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "name": "listDriveFiles"
+  },
+  {
+   "description": "Searches across all file types in Google Drive by name or content. Unlike searchDocuments (which only searches Google Docs), this tool finds Sheets, PDFs, presentations, folders, and any other Drive file. Supports filtering by MIME type, scoping to a specific folder subtree, controllable sort order, and pagination via pageToken.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "query": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Search term to find in file names or content."
+     },
+     "searchIn": {
+      "type": "string",
+      "enum": [
+       "name",
+       "content",
+       "both"
+      ],
+      "default": "both",
+      "description": "Where to search: \"name\" matches file titles only, \"content\" searches inside files, \"both\" searches names and content (default)."
+     },
+     "mimeType": {
+      "type": "string",
+      "description": "Restrict search to a specific file type. Shortcuts: \"document\", \"spreadsheet\", \"presentation\", \"folder\", \"form\", \"pdf\", \"zip\". Or pass a full MIME type string."
+     },
+     "folderId": {
+      "type": "string",
+      "description": "Restrict search to files inside this folder (and its subfolders). Use \"root\" for the top-level Drive. Omit to search all of Drive."
+     },
+     "orderBy": {
+      "type": "string",
+      "enum": [
+       "name",
+       "modifiedTime",
+       "createdTime"
+      ],
+      "default": "modifiedTime",
+      "description": "Field to sort results by."
+     },
+     "sortDirection": {
+      "type": "string",
+      "enum": [
+       "asc",
+       "desc"
+      ],
+      "default": "desc",
+      "description": "Sort direction: \"asc\" for oldest first, \"desc\" for newest first (default)."
+     },
+     "maxResults": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100,
+      "default": 10,
+      "description": "Maximum number of results to return per page (1-100)."
+     },
+     "modifiedAfter": {
+      "type": "string",
+      "description": "Only return files modified after this date (ISO 8601 format, e.g. \"2024-01-01\")."
+     },
+     "pageToken": {
+      "type": "string",
+      "description": "Pagination token from a previous searchDriveFiles response. Pass this to retrieve the next page of results."
+     }
+    },
+    "required": [
+     "query"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "name": "searchDriveFiles"
+  },
+  {
+   "description": "Gets metadata about a document including its name, owner, sharing status, and modification history.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "documentId": {
+      "type": "string",
+      "description": "The document ID — the long string between /d/ and /edit in a Google Docs URL."
+     }
+    },
+    "required": [
+     "documentId"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "name": "getDocumentInfo"
+  },
+  {
+   "description": "Creates a new folder in Google Drive. Optionally places it inside an existing parent folder.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Name for the new folder."
+     },
+     "parentFolderId": {
+      "type": "string",
+      "description": "Parent folder ID. If not provided, creates folder in Drive root."
+     }
+    },
+    "required": [
+     "name"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "name": "createFolder"
+  },
+  {
+   "description": "Lists files and subfolders within a Drive folder. Use folderId='root' to browse the top-level of the Drive.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "folderId": {
+      "type": "string",
+      "description": "ID of the folder to list contents of. Use \"root\" for the root Drive folder."
+     },
+     "includeSubfolders": {
+      "type": "boolean",
+      "default": true,
+      "description": "Whether to include subfolders in results."
+     },
+     "includeFiles": {
+      "type": "boolean",
+      "default": true,
+      "description": "Whether to include files in results."
+     },
+     "maxResults": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100,
+      "default": 50,
+      "description": "Maximum number of items to return."
+     }
+    },
+    "required": [
+     "folderId"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "name": "listFolderContents"
+  },
+  {
+   "description": "Gets metadata about a Drive folder including its name, owner, sharing status, and parent folder.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "folderId": {
+      "type": "string",
+      "description": "ID of the folder to get information about."
+     }
+    },
+    "required": [
+     "folderId"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "name": "getFolderInfo"
+  },
+  {
+   "description": "Moves a file or folder to a different Drive folder. By default adds the new parent while keeping existing parents; set removeFromAllParents=true for a true move.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "fileId": {
+      "type": "string",
+      "description": "The file or folder ID from a Google Drive URL or a previous tool result."
+     },
+     "newParentId": {
+      "type": "string",
+      "description": "ID of the destination folder. Use \"root\" for Drive root."
+     },
+     "removeFromAllParents": {
+      "type": "boolean",
+      "default": false,
+      "description": "If true, removes from all current parents. If false, adds to new parent while keeping existing parents."
+     }
+    },
+    "required": [
+     "fileId",
+     "newParentId"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "name": "moveFile"
+  },
+  {
+   "description": "Creates a copy of a file or document in Google Drive. Returns the new copy's ID and URL.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "fileId": {
+      "type": "string",
+      "description": "The file or folder ID from a Google Drive URL or a previous tool result."
+     },
+     "newName": {
+      "type": "string",
+      "description": "Name for the copied file. If not provided, will use \"Copy of [original name]\"."
+     },
+     "parentFolderId": {
+      "type": "string",
+      "description": "ID of folder where copy should be placed. If not provided, places in same location as original."
+     }
+    },
+    "required": [
+     "fileId"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "name": "copyFile"
+  },
+  {
+   "description": "Renames a file or folder in Google Drive. Returns the updated file info.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "fileId": {
+      "type": "string",
+      "description": "The file or folder ID from a Google Drive URL or a previous tool result."
+     },
+     "newName": {
+      "type": "string",
+      "minLength": 1,
+      "description": "New name for the file or folder."
+     }
+    },
+    "required": [
+     "fileId",
+     "newName"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "name": "renameFile"
+  },
+  {
+   "description": "Moves a file or folder to the trash, or permanently deletes it. Set permanent=true for irreversible deletion.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "fileId": {
+      "type": "string",
+      "description": "The file or folder ID from a Google Drive URL or a previous tool result."
+     },
+     "permanent": {
+      "type": "boolean",
+      "default": false,
+      "description": "If true, permanently deletes the file instead of moving it to trash."
+     }
+    },
+    "required": [
+     "fileId"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "name": "deleteFile"
+  },
+  {
+   "description": "Creates a new empty Google Document. Optionally places it in a specific folder and adds initial text content. For a native Markdown (.md) file instead, use createMarkdownFile.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "title": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Title for the new document."
+     },
+     "parentFolderId": {
+      "type": "string",
+      "description": "ID of folder where document should be created. If not provided, creates in Drive root."
+     },
+     "initialContent": {
+      "type": "string",
+      "description": "Initial content to add to the document. By default, markdown syntax is converted to formatted Google Docs content (headings, bold, italic, links, lists, etc.)."
+     },
+     "contentFormat": {
+      "type": "string",
+      "enum": [
+       "markdown",
+       "raw"
+      ],
+      "default": "markdown",
+      "description": "How to interpret initialContent. 'markdown' (default) converts markdown to formatted Google Docs content. 'raw' inserts the text as-is without any conversion."
+     }
+    },
+    "required": [
+     "title"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "name": "createDocument"
+  },
+  {
+   "description": "Creates a native Markdown (.md) file in Google Drive. Unlike createDocument (which makes a Google Doc and converts markdown to formatted content), this keeps the raw .md source so Docs/Drive edit it natively with live preview and comments preserved.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "title": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Title for the new file. The .md extension is added if missing."
+     },
+     "parentFolderId": {
+      "type": "string",
+      "description": "ID of folder where the file should be created. If not provided, creates in Drive root."
+     },
+     "content": {
+      "type": "string",
+      "description": "Raw markdown source to store. If omitted, creates an empty .md file."
+     }
+    },
+    "required": [
+     "title"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "name": "createMarkdownFile"
+  },
+  {
+   "description": "Reads the raw markdown source of a native .md file in Drive (mimeType text/markdown). For Google Docs documents, use readDocument instead.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "fileId": {
+      "type": "string",
+      "description": "The Drive file ID of the .md file."
+     },
+     "maxLength": {
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "default": 100000,
+      "description": "Maximum characters to return. Longer files are truncated."
+     }
+    },
+    "required": [
+     "fileId"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "name": "readMarkdownFile"
+  },
+  {
+   "description": "Replaces (or appends to) the raw markdown source of a native .md file in Drive. Edits apply as file content, not as Docs suggestions: use listSuggestions/manageSuggestions only for Google Docs.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "fileId": {
+      "type": "string",
+      "description": "The Drive file ID of the .md file."
+     },
+     "content": {
+      "type": "string",
+      "description": "Markdown source to write. With append=true it is added after the current content."
+     },
+     "append": {
+      "type": "boolean",
+      "default": false,
+      "description": "When true, appends content to the file instead of replacing it."
+     }
+    },
+    "required": [
+     "fileId",
+     "content"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "name": "updateMarkdownFile"
+  },
+  {
+   "description": "Creates a new document by copying an existing template and optionally replacing placeholder text. Provide key-value pairs in the replacements parameter to substitute template variables.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "templateId": {
+      "type": "string",
+      "description": "ID of the template document to copy from."
+     },
+     "newTitle": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Title for the new document."
+     },
+     "parentFolderId": {
+      "type": "string",
+      "description": "ID of folder where document should be created. If not provided, creates in Drive root."
+     },
+     "replacements": {
+      "type": "object",
+      "additionalProperties": {
+       "type": "string"
+      },
+      "description": "Key-value pairs for text replacements in the template (e.g., {\"{{NAME}}\": \"John Doe\", \"{{DATE}}\": \"2024-01-01\"})."
+     }
+    },
+    "required": [
+     "templateId",
+     "newTitle"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "name": "createDocumentFromTemplate"
+  },
+  {
+   "description": "Downloads any file from Google Drive to a local path. For Google Workspace files (Docs, Sheets, Slides), exports to a specified format (defaults to text/markdown for Docs, text/csv for Sheets). For regular files (PDFs, images, etc.), downloads the raw bytes. Optionally extracts and returns text content for text-based files.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "fileId": {
+      "type": "string",
+      "description": "The file ID from a Google Drive URL or previous tool result."
+     },
+     "savePath": {
+      "type": "string",
+      "description": "Local file path to save the downloaded file to. Parent directories are created automatically. If omitted, saves to the current working directory using the file's original name (with an appropriate extension for exported Google Workspace files)."
+     },
+     "exportMimeType": {
+      "type": "string",
+      "description": "For Google Workspace files only: the MIME type to export as. E.g. \"text/markdown\", \"application/pdf\", \"text/csv\". Defaults: Docs->text/markdown, Sheets->text/csv, Slides->text/plain, Drawings->image/png."
+     },
+     "extractText": {
+      "type": "boolean",
+      "default": true,
+      "description": "If true, return text content in the response (up to 50KB) alongside saving the file. Works for text/*, application/json. For binary files, only the save path is returned."
+     },
+     "returnAs": {
+      "type": "string",
+      "enum": [
+       "url",
+       "content"
+      ],
+      "default": "url",
+      "description": "Remote mode only. \"url\" (default): returns a short-lived download URL -- use curl -o to save to disk. \"content\": returns file content inline (text, image, or base64 resource)."
+     }
+    },
+    "required": [
+     "fileId"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "name": "downloadFile"
+  },
+  {
+   "description": "Sets a sharing permission on a Drive file or folder. Common case: type='anyone' with role='reader' enables 'anyone with the link can view'. Use type='user' with emailAddress to grant a specific person access. Returns the created permission record.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "fileId": {
+      "type": "string",
+      "description": "The file or folder ID from a Drive URL or a previous tool result."
+     },
+     "role": {
+      "type": "string",
+      "enum": [
+       "reader",
+       "commenter",
+       "writer"
+      ],
+      "description": "Access level granted. \"reader\" = view only, \"commenter\" = view + comment, \"writer\" = full edit."
+     },
+     "type": {
+      "type": "string",
+      "enum": [
+       "user",
+       "group",
+       "domain",
+       "anyone"
+      ],
+      "description": "Who this permission applies to. \"anyone\" means anyone with the link (combine with allowFileDiscovery=false to keep it unlisted)."
+     },
+     "emailAddress": {
+      "type": "string",
+      "description": "Required when type is 'user' or 'group'."
+     },
+     "domain": {
+      "type": "string",
+      "description": "Required when type is 'domain'."
+     },
+     "sendNotificationEmail": {
+      "type": "boolean",
+      "description": "If true, Google sends a notification email when granting access to a user or group. Defaults to false."
+     },
+     "allowFileDiscovery": {
+      "type": "boolean",
+      "description": "Only relevant for type='anyone' or 'domain'. If true, the file is discoverable via search; if false (default), only people with the direct link can find it."
+     }
+    },
+    "required": [
+     "fileId",
+     "role",
+     "type"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "name": "setFilePermission"
+  },
+  {
+   "description": "Reads data from a range in a spreadsheet. Returns rows as arrays. Use A1 notation for the range (e.g., \"Sheet1!A1:C10\").",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "spreadsheetId": {
+      "type": "string",
+      "description": "The spreadsheet ID — the long string between /d/ and /edit in a Google Sheets URL."
+     },
+     "range": {
+      "type": "string",
+      "description": "A1 notation range to read (e.g., \"A1:B10\" or \"Sheet1!A1:B10\")."
+     },
+     "valueRenderOption": {
+      "type": "string",
+      "enum": [
+       "FORMATTED_VALUE",
+       "UNFORMATTED_VALUE",
+       "FORMULA"
+      ],
+      "default": "FORMATTED_VALUE",
+      "description": "How values should be rendered in the output."
+     }
+    },
+    "required": [
+     "spreadsheetId",
+     "range"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "name": "readSpreadsheet"
+  },
+  {
+   "description": "Writes data to a range in a spreadsheet, overwriting existing values. Use appendRows to add data without overwriting.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "spreadsheetId": {
+      "type": "string",
+      "description": "The spreadsheet ID — the long string between /d/ and /edit in a Google Sheets URL."
+     },
+     "range": {
+      "type": "string",
+      "description": "A1 notation range to write to (e.g., \"A1:B2\" or \"Sheet1!A1:B2\")."
+     },
+     "values": {
+      "type": "array",
+      "items": {
+       "type": "array",
+       "items": {
+        "type": [
+         "string",
+         "number",
+         "boolean",
+         "null"
+        ]
+       },
+       "maxItems": 500
+      },
+      "maxItems": 500,
+      "description": "2D array of values to write. Each inner array represents a row."
+     },
+     "valueInputOption": {
+      "type": "string",
+      "enum": [
+       "RAW",
+       "USER_ENTERED"
+      ],
+      "default": "USER_ENTERED",
+      "description": "How input data should be interpreted. RAW: values are stored as-is. USER_ENTERED: values are parsed as if typed by a user."
+     }
+    },
+    "required": [
+     "spreadsheetId",
+     "range",
+     "values"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "name": "writeSpreadsheet"
+  },
+  {
+   "description": "Writes data to multiple ranges in a single API call. More efficient than multiple separate writeSpreadsheet calls when updating several ranges at once.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "spreadsheetId": {
+      "type": "string",
+      "description": "The spreadsheet ID — the long string between /d/ and /edit in a Google Sheets URL."
+     },
+     "data": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "range": {
+         "type": "string",
+         "description": "A1 notation range (e.g., \"Sheet1!A1:B2\")."
+        },
+        "values": {
+         "type": "array",
+         "items": {
+          "type": "array",
+          "items": {
+           "type": [
+            "string",
+            "number",
+            "boolean",
+            "null"
+           ]
+          }
+         },
+         "description": "2D array of values to write. Each inner array represents a row."
+        }
+       },
+       "required": [
+        "range",
+        "values"
+       ],
+       "additionalProperties": false
+      },
+      "minItems": 1,
+      "maxItems": 100,
+      "description": "Array of range+values pairs to write in a single batch."
+     },
+     "valueInputOption": {
+      "type": "string",
+      "enum": [
+       "RAW",
+       "USER_ENTERED"
+      ],
+      "default": "USER_ENTERED",
+      "description": "How input data should be interpreted. RAW: values are stored as-is. USER_ENTERED: values are parsed as if typed by a user."
+     }
+    },
+    "required": [
+     "spreadsheetId",
+     "data"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "name": "batchWrite"
+  },
+  {
+   "description": "Appends rows to the end of a sheet. Data is added after the last row with content in the specified range.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "spreadsheetId": {
+      "type": "string",
+      "description": "The spreadsheet ID — the long string between /d/ and /edit in a Google Sheets URL."
+     },
+     "range": {
+      "type": "string",
+      "description": "A1 notation range indicating where to append (e.g., \"A1\" or \"Sheet1!A1\"). Data will be appended starting from this range."
+     },
+     "values": {
+      "type": "array",
+      "items": {
+       "type": "array",
+       "items": {
+        "type": [
+         "string",
+         "number",
+         "boolean",
+         "null"
+        ]
+       }
+      },
+      "description": "2D array of values to append. Each inner array represents a row."
+     },
+     "valueInputOption": {
+      "type": "string",
+      "enum": [
+       "RAW",
+       "USER_ENTERED"
+      ],
+      "default": "USER_ENTERED",
+      "description": "How input data should be interpreted. RAW: values are stored as-is. USER_ENTERED: values are parsed as if typed by a user."
+     }
+    },
+    "required": [
+     "spreadsheetId",
+     "range",
+     "values"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "name": "appendRows"
+  },
+  {
+   "description": "Clears all cell values in a range without deleting the cells themselves. Formatting is preserved.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "spreadsheetId": {
+      "type": "string",
+      "description": "The spreadsheet ID — the long string between /d/ and /edit in a Google Sheets URL."
+     },
+     "range": {
+      "type": "string",
+      "description": "A1 notation range to clear (e.g., \"A1:B10\" or \"Sheet1!A1:B10\")."
+     }
+    },
+    "required": [
+     "spreadsheetId",
+     "range"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "name": "clearRange"
+  },
+  {
+   "description": "Gets metadata about a spreadsheet including its title, URL, and a list of all sheets with their dimensions.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "spreadsheetId": {
+      "type": "string",
+      "description": "The spreadsheet ID — the long string between /d/ and /edit in a Google Sheets URL."
+     }
+    },
+    "required": [
+     "spreadsheetId"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "name": "getSpreadsheetInfo"
+  },
+  {
+   "description": "Adds a new sheet (tab) to an existing spreadsheet. Returns the new sheet's title and ID.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "spreadsheetId": {
+      "type": "string",
+      "description": "The spreadsheet ID — the long string between /d/ and /edit in a Google Sheets URL."
+     },
+     "sheetTitle": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Title for the new sheet/tab."
+     }
+    },
+    "required": [
+     "spreadsheetId",
+     "sheetTitle"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "name": "addSheet"
+  },
+  {
+   "description": "Creates a new spreadsheet. Optionally places it in a specific folder and populates it with initial data.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "title": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Title for the new spreadsheet."
+     },
+     "parentFolderId": {
+      "type": "string",
+      "description": "ID of folder where spreadsheet should be created. If not provided, creates in Drive root."
+     },
+     "initialData": {
+      "type": "array",
+      "items": {
+       "type": "array",
+       "items": {
+        "type": [
+         "string",
+         "number",
+         "boolean",
+         "null"
+        ]
+       }
+      },
+      "description": "Optional initial data to populate in the first sheet. Each inner array represents a row."
+     }
+    },
+    "required": [
+     "title"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "name": "createSpreadsheet"
+  },
+  {
+   "description": "Lists spreadsheets in your Drive, optionally filtered by name or content.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "maxResults": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100,
+      "default": 20,
+      "description": "Maximum number of spreadsheets to return (1-100)."
+     },
+     "query": {
+      "type": "string",
+      "description": "Search query to filter spreadsheets by name or content."
+     },
+     "orderBy": {
+      "type": "string",
+      "enum": [
+       "name",
+       "modifiedTime",
+       "createdTime"
+      ],
+      "default": "modifiedTime",
+      "description": "Sort order for results."
+     }
+    },
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "name": "listSpreadsheets"
+  },
+  {
+   "description": "Deletes a sheet (tab) from a spreadsheet. Use getSpreadsheetInfo to find the numeric sheet ID.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "spreadsheetId": {
+      "type": "string",
+      "description": "The spreadsheet ID — the long string between /d/ and /edit in a Google Sheets URL."
+     },
+     "sheetId": {
+      "type": "integer",
+      "description": "The numeric sheet ID to delete. Use getSpreadsheetInfo to find sheet IDs."
+     }
+    },
+    "required": [
+     "spreadsheetId",
+     "sheetId"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "name": "deleteSheet"
+  },
+  {
+   "description": "Renames a sheet (tab) in a spreadsheet. Use getSpreadsheetInfo to find the numeric sheet ID.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "spreadsheetId": {
+      "type": "string",
+      "description": "The spreadsheet ID — the long string between /d/ and /edit in a Google Sheets URL."
+     },
+     "sheetId": {
+      "type": "integer",
+      "description": "The numeric sheet ID to rename. Use getSpreadsheetInfo to find sheet IDs."
+     },
+     "newName": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The new name for the sheet."
+     }
+    },
+    "required": [
+     "spreadsheetId",
+     "sheetId",
+     "newName"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "name": "renameSheet"
+  },
+  {
+   "description": "Duplicates a sheet (tab) within a spreadsheet, copying all values, formulas, formatting, validations, and conditional formatting. Use getSpreadsheetInfo to find the numeric sheet ID.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "spreadsheetId": {
+      "type": "string",
+      "description": "The spreadsheet ID — the long string between /d/ and /edit in a Google Sheets URL."
+     },
+     "sheetId": {
+      "type": "integer",
+      "description": "The numeric sheet ID to duplicate. Use getSpreadsheetInfo to find sheet IDs."
+     },
+     "newSheetName": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Name for the duplicated sheet. If omitted, Google auto-names it \"Copy of <original>\"."
+     }
+    },
+    "required": [
+     "spreadsheetId",
+     "sheetId"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "name": "duplicateSheet"
+  },
+  {
+   "description": "Copies a sheet (tab) from one spreadsheet to another spreadsheet. Use getSpreadsheetInfo to find the numeric sheet ID. The copied sheet will be appended to the destination spreadsheet.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "sourceSpreadsheetId": {
+      "type": "string",
+      "description": "The spreadsheet ID of the source file."
+     },
+     "sheetId": {
+      "type": "integer",
+      "description": "The numeric sheet ID to copy. Use getSpreadsheetInfo to find sheet IDs."
+     },
+     "destinationSpreadsheetId": {
+      "type": "string",
+      "description": "The spreadsheet ID of the destination file."
+     }
+    },
+    "required": [
+     "sourceSpreadsheetId",
+     "sheetId",
+     "destinationSpreadsheetId"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "name": "copySheetTo"
+  },
+  {
+   "description": "Inserts empty rows into a sheet, shifting existing rows down (like \"Insert rows above\" in the Sheets UI). Formulas and references to shifted cells are adjusted by Google Sheets automatically. Use this instead of rewriting a block of data when new rows are needed in the middle of a sheet.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "spreadsheetId": {
+      "type": "string",
+      "description": "The spreadsheet ID — the long string between /d/ and /edit in a Google Sheets URL."
+     },
+     "sheetName": {
+      "type": "string",
+      "description": "Name of the sheet/tab. Defaults to the first sheet if not provided."
+     },
+     "startRow": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "1-based row number where the first new row will be. The row currently at this position and everything below it moves down."
+     },
+     "count": {
+      "type": "integer",
+      "minimum": 1,
+      "default": 1,
+      "description": "Number of rows to insert. Defaults to 1."
+     },
+     "inheritFromBefore": {
+      "type": "boolean",
+      "description": "If true, new rows copy formatting from the row above; if false, from the row below. Defaults to true, or false when startRow is 1 (there is no row above)."
+     }
+    },
+    "required": [
+     "spreadsheetId",
+     "startRow"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "name": "insertRows"
+  },
+  {
+   "description": "Deletes a range of rows from a sheet, shifting the rows below up (like \"Delete rows\" in the Sheets UI). Unlike clearRange, the rows themselves are removed, including their formatting. This cannot be undone through the API — read the range first if unsure.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "spreadsheetId": {
+      "type": "string",
+      "description": "The spreadsheet ID — the long string between /d/ and /edit in a Google Sheets URL."
+     },
+     "sheetName": {
+      "type": "string",
+      "description": "Name of the sheet/tab. Defaults to the first sheet if not provided."
+     },
+     "startRow": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "1-based first row to delete (inclusive)."
+     },
+     "endRow": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "1-based last row to delete (inclusive)."
+     }
+    },
+    "required": [
+     "spreadsheetId",
+     "startRow",
+     "endRow"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "name": "deleteRows"
+  },
+  {
+   "description": "Applies formatting to a range of cells in a spreadsheet. Supports bold, italic, font size, text color, background color, alignment, and number format. Use range '1:1' to format an entire header row, 'A:A' for an entire column, or 'A1:D1' for specific cells. Use numberFormat to control how values are displayed (e.g. as numbers, text, dates) or to clear a format by setting type to 'TEXT'.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "spreadsheetId": {
+      "type": "string",
+      "description": "The spreadsheet ID — the long string between /d/ and /edit in a Google Sheets URL."
+     },
+     "range": {
+      "type": "string",
+      "description": "A1 notation range to format. Examples: \"Sheet1!A1:D1\", \"1:1\" (entire row 1), \"A:A\" (entire column A), \"B2:E10\"."
+     },
+     "bold": {
+      "type": "boolean",
+      "description": "Apply bold text formatting."
+     },
+     "italic": {
+      "type": "boolean",
+      "description": "Apply italic text formatting."
+     },
+     "fontSize": {
+      "type": "number",
+      "minimum": 1,
+      "description": "Font size in points."
+     },
+     "foregroundColor": {
+      "type": "string",
+      "description": "Text color as hex (e.g., \"#FF0000\")."
+     },
+     "backgroundColor": {
+      "type": "string",
+      "description": "Cell background color as hex (e.g., \"#D9EAD3\")."
+     },
+     "horizontalAlignment": {
+      "type": "string",
+      "enum": [
+       "LEFT",
+       "CENTER",
+       "RIGHT"
+      ],
+      "description": "Horizontal text alignment."
+     },
+     "verticalAlignment": {
+      "type": "string",
+      "enum": [
+       "TOP",
+       "MIDDLE",
+       "BOTTOM"
+      ],
+      "description": "Vertical text alignment within the cell."
+     },
+     "wrapStrategy": {
+      "type": "string",
+      "enum": [
+       "OVERFLOW_CELL",
+       "CLIP",
+       "WRAP"
+      ],
+      "description": "Text wrap strategy: WRAP wraps to multiple lines, CLIP truncates, OVERFLOW_CELL overflows into adjacent cells."
+     },
+     "numberFormat": {
+      "type": "object",
+      "properties": {
+       "type": {
+        "type": "string",
+        "enum": [
+         "TEXT",
+         "NUMBER",
+         "PERCENT",
+         "CURRENCY",
+         "DATE",
+         "TIME",
+         "DATE_TIME",
+         "SCIENTIFIC"
+        ],
+        "description": "Number format type. Use \"TEXT\" to treat cells as plain text (also clears any existing date/number format). Use \"NUMBER\" for general numeric display."
+       },
+       "pattern": {
+        "type": "string",
+        "description": "Optional custom format pattern (e.g., \"0.00\", \"#,##0\", \"yyyy-MM-dd\"). If omitted, the default pattern for the type is used."
+       }
+      },
+      "required": [
+       "type"
+      ],
+      "additionalProperties": false,
+      "description": "Controls how cell values are displayed. Useful for clearing date formatting (set type to \"TEXT\") or applying a custom number pattern."
+     }
+    },
+    "required": [
+     "spreadsheetId",
+     "range"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "name": "formatCells"
+  },
+  {
+   "description": "Reads the formatting/style of cells in a given range. Returns formatting details like bold, italic, fontSize, fontFamily, colors, alignment, borders, and number format per cell.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "spreadsheetId": {
+      "type": "string",
+      "description": "The spreadsheet ID — the long string between /d/ and /edit in a Google Sheets URL."
+     },
+     "range": {
+      "type": "string",
+      "description": "A1 notation range to read formatting from (e.g., \"Sheet1!A1:D5\" or \"A1:B2\")."
+     }
+    },
+    "required": [
+     "spreadsheetId",
+     "range"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "name": "readCellFormat"
+  },
+  {
+   "description": "Copies formatting (not values) from a source range to a destination range within the same spreadsheet. Copies bold, colors, borders, number formats, etc.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "spreadsheetId": {
+      "type": "string",
+      "description": "The spreadsheet ID — the long string between /d/ and /edit in a Google Sheets URL."
+     },
+     "sourceSheetName": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Source sheet/tab name (e.g., \"Sheet1\")."
+     },
+     "sourceRange": {
+      "type": "string",
+      "description": "A1 notation for the source range (e.g., \"A1:D10\"). Do not include the sheet name — use sourceSheetName instead."
+     },
+     "destinationSheetName": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Destination sheet/tab name (e.g., \"Sheet2\")."
+     },
+     "destinationRange": {
+      "type": "string",
+      "description": "A1 notation for the destination range (e.g., \"A1:D10\"). Do not include the sheet name — use destinationSheetName instead."
+     }
+    },
+    "required": [
+     "spreadsheetId",
+     "sourceSheetName",
+     "sourceRange",
+     "destinationSheetName",
+     "destinationRange"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "name": "copyFormatting"
+  },
+  {
+   "description": "Pins rows and/or columns so they stay visible when scrolling. Use frozenRows=1 to freeze a header row. Set a value to 0 to unfreeze.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "spreadsheetId": {
+      "type": "string",
+      "description": "The spreadsheet ID — the long string between /d/ and /edit in a Google Sheets URL."
+     },
+     "sheetName": {
+      "type": "string",
+      "description": "Name of the sheet/tab. Defaults to the first sheet if not provided."
+     },
+     "frozenRows": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Number of rows to freeze from the top (e.g., 1 for a header row). Set to 0 to unfreeze rows."
+     },
+     "frozenColumns": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Number of columns to freeze from the left. Set to 0 to unfreeze columns."
+     }
+    },
+    "required": [
+     "spreadsheetId"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "name": "freezeRowsAndColumns"
+  },
+  {
+   "description": "Sets the width (in pixels) of one or more columns in a spreadsheet. Accepts multiple column specs in a single call, each targeting a single column or a contiguous range (e.g., \"A\", \"B:D\").",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "spreadsheetId": {
+      "type": "string",
+      "description": "The spreadsheet ID — the long string between /d/ and /edit in a Google Sheets URL."
+     },
+     "sheetName": {
+      "type": "string",
+      "description": "Name of the sheet/tab. Defaults to the first sheet if not provided."
+     },
+     "columnWidths": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "column": {
+         "type": "string",
+         "description": "Column or column range in A1 notation (e.g., \"A\", \"B:D\")."
+        },
+        "width": {
+         "type": "integer",
+         "minimum": 0,
+         "description": "Width in pixels. Use 0 to hide the column."
+        }
+       },
+       "required": [
+        "column",
+        "width"
+       ],
+       "additionalProperties": false
+      },
+      "minItems": 1,
+      "description": "List of column width specifications to apply."
+     }
+    },
+    "required": [
+     "spreadsheetId",
+     "columnWidths"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "name": "setColumnWidths"
+  },
+  {
+   "description": "Auto-resizes columns in a spreadsheet to fit their content. Optionally restrict to a column range (e.g., \"A:S\"); defaults to all columns.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "spreadsheetId": {
+      "type": "string",
+      "description": "The spreadsheet ID — the long string between /d/ and /edit in a Google Sheets URL."
+     },
+     "sheetName": {
+      "type": "string",
+      "description": "Name of the sheet/tab. Defaults to the first sheet if not provided."
+     },
+     "columns": {
+      "type": "string",
+      "description": "Column range to resize in A1 notation (e.g., \"A:S\"). Omit to resize all columns."
+     }
+    },
+    "required": [
+     "spreadsheetId"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "name": "autoResizeColumns"
+  },
+  {
+   "description": "Auto-resizes rows in a spreadsheet to fit their content. Optionally restrict to a row range (e.g., startRow=2, endRow=50); defaults to all rows.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "spreadsheetId": {
+      "type": "string",
+      "description": "The spreadsheet ID — the long string between /d/ and /edit in a Google Sheets URL."
+     },
+     "sheetName": {
+      "type": "string",
+      "description": "Name of the sheet/tab. Defaults to the first sheet if not provided."
+     },
+     "startRow": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "1-based start row index (inclusive). Omit to start from row 1."
+     },
+     "endRow": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "1-based end row index (inclusive). Omit to resize to the last row."
+     }
+    },
+    "required": [
+     "spreadsheetId"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "name": "autoResizeRows"
+  },
+  {
+   "description": "Sets a fixed pixel height for a range of rows in a spreadsheet. Useful for ensuring rows are tall enough to display wrapped text.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "spreadsheetId": {
+      "type": "string",
+      "description": "The spreadsheet ID — the long string between /d/ and /edit in a Google Sheets URL."
+     },
+     "sheetName": {
+      "type": "string",
+      "description": "Name of the sheet/tab. Defaults to the first sheet if not provided."
+     },
+     "startRow": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "1-based start row index (inclusive)."
+     },
+     "endRow": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "1-based end row index (inclusive)."
+     },
+     "pixelSize": {
+      "type": "integer",
+      "minimum": 2,
+      "description": "Height in pixels (e.g., 40 for comfortable single-line, 80 for two-line wrapped text)."
+     }
+    },
+    "required": [
+     "spreadsheetId",
+     "startRow",
+     "endRow",
+     "pixelSize"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "name": "setRowHeights"
+  },
+  {
+   "description": "Sets borders on a range of cells. Each side (top, bottom, left, right, innerHorizontal, innerVertical) can be configured independently with a style and color. Use style \"NONE\" to remove a border.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "spreadsheetId": {
+      "type": "string",
+      "description": "The spreadsheet ID — the long string between /d/ and /edit in a Google Sheets URL."
+     },
+     "range": {
+      "type": "string",
+      "description": "A1 notation range (e.g., \"Sheet1!A1:D10\", \"1:1\", \"A:A\")."
+     },
+     "top": {
+      "type": "object",
+      "properties": {
+       "style": {
+        "type": "string",
+        "enum": [
+         "SOLID",
+         "SOLID_MEDIUM",
+         "SOLID_THICK",
+         "DOTTED",
+         "DASHED",
+         "DOUBLE",
+         "NONE"
+        ],
+        "description": "Border line style."
+       },
+       "color": {
+        "type": "string",
+        "description": "Border color as hex (e.g., \"#000000\"). Defaults to black."
+       }
+      },
+      "required": [
+       "style"
+      ],
+      "additionalProperties": false,
+      "description": "Top border of the range."
+     },
+     "bottom": {
+      "$ref": "#/properties/top",
+      "description": "Bottom border of the range."
+     },
+     "left": {
+      "$ref": "#/properties/top",
+      "description": "Left border of the range."
+     },
+     "right": {
+      "$ref": "#/properties/top",
+      "description": "Right border of the range."
+     },
+     "innerHorizontal": {
+      "$ref": "#/properties/top",
+      "description": "Horizontal borders between rows inside the range."
+     },
+     "innerVertical": {
+      "$ref": "#/properties/top",
+      "description": "Vertical borders between columns inside the range."
+     }
+    },
+    "required": [
+     "spreadsheetId",
+     "range"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "name": "setCellBorders"
+  },
+  {
+   "description": "Locks (protects) a range or an entire sheet to prevent accidental edits. Optionally specify a description. The protection applies to the authenticated user's account.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "spreadsheetId": {
+      "type": "string",
+      "description": "The spreadsheet ID — the long string between /d/ and /edit in a Google Sheets URL."
+     },
+     "sheetName": {
+      "type": "string",
+      "description": "Name of the sheet/tab. Defaults to the first sheet if not provided."
+     },
+     "range": {
+      "type": "string",
+      "description": "A1 notation range to protect (e.g., \"A1:D10\", \"1:1\"). Omit to protect the entire sheet."
+     },
+     "description": {
+      "type": "string",
+      "description": "Human-readable description for this protection (e.g., \"Header row — do not edit\")."
+     },
+     "warningOnly": {
+      "type": "boolean",
+      "description": "If true, shows a warning when editing but does not block it. Defaults to false (fully locked)."
+     }
+    },
+    "required": [
+     "spreadsheetId"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "name": "protectRange"
+  },
+  {
+   "description": "Lists all conditional formatting rules for a sheet as JSON. Each rule includes its index (needed for deleteConditionalFormatting), kind (BOOLEAN or GRADIENT), ranges, condition type/values, and applied formats (colors, bold, italic).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "spreadsheetId": {
+      "type": "string",
+      "description": "The spreadsheet ID — the long string between /d/ and /edit in a Google Sheets URL."
+     },
+     "sheetName": {
+      "type": "string",
+      "description": "Name of the sheet/tab. Defaults to the first sheet if not provided."
+     }
+    },
+    "required": [
+     "spreadsheetId"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "name": "getConditionalFormatting"
+  },
+  {
+   "description": "Deletes one or more conditional formatting rules from a sheet by their index. Use getConditionalFormatting to list existing rules and their indices.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "spreadsheetId": {
+      "type": "string",
+      "description": "The spreadsheet ID — the long string between /d/ and /edit in a Google Sheets URL."
+     },
+     "sheetName": {
+      "type": "string",
+      "description": "Name of the sheet/tab. Defaults to the first sheet if not provided."
+     },
+     "ruleIndices": {
+      "type": "array",
+      "items": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "minItems": 1,
+      "description": "Array of rule indices to delete (0-based, from getConditionalFormatting). Order does not matter — the tool sorts automatically."
+     }
+    },
+    "required": [
+     "spreadsheetId",
+     "ruleIndices"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "name": "deleteConditionalFormatting"
+  },
+  {
+   "description": "Adds or removes a dropdown list on a range of cells. Provide values to create a dropdown restricting input to those options. Omit values to remove dropdown validation from the range.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "spreadsheetId": {
+      "type": "string",
+      "description": "The spreadsheet ID — the long string between /d/ and /edit in a Google Sheets URL."
+     },
+     "range": {
+      "type": "string",
+      "description": "A1 notation range to apply the dropdown to (e.g., \"Sheet1!B2:B100\" or \"C2:C50\")."
+     },
+     "values": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "The allowed dropdown options (e.g., [\"Open\", \"In Progress\", \"Done\"]). Omit to remove existing dropdown validation from the range."
+     },
+     "strict": {
+      "type": "boolean",
+      "default": true,
+      "description": "If true, reject input that does not match one of the dropdown values."
+     },
+     "inputMessage": {
+      "type": "string",
+      "description": "Help text shown when a cell with the dropdown is selected."
+     }
+    },
+    "required": [
+     "spreadsheetId",
+     "range"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "name": "setDropdownValidation"
+  },
+  {
+   "description": "Adds a conditional formatting rule to one or more ranges in a spreadsheet. Applies a format (background color, bold, text color, etc.) when cells meet a specified condition. Use CUSTOM_FORMULA for complex conditions like \"=$A1>$B1\". Note: each call appends a new rule — use deleteConditionalFormatting to remove existing rules before re-adding.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "spreadsheetId": {
+      "type": "string",
+      "description": "The spreadsheet ID — the long string between /d/ and /edit in a Google Sheets URL."
+     },
+     "sheetName": {
+      "type": "string",
+      "description": "Name of the sheet/tab. Defaults to the first sheet if not provided."
+     },
+     "ranges": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "minItems": 1,
+      "description": "One or more A1 notation ranges the rule applies to (e.g., [\"B2:S68\"] or [\"A1:A10\", \"C1:C10\"])."
+     },
+     "conditionType": {
+      "type": "string",
+      "enum": [
+       "NUMBER_GREATER",
+       "NUMBER_GREATER_THAN_EQ",
+       "NUMBER_LESS",
+       "NUMBER_LESS_THAN_EQ",
+       "NUMBER_EQ",
+       "NUMBER_NOT_EQ",
+       "CUSTOM_FORMULA",
+       "NUMBER_BETWEEN",
+       "NUMBER_NOT_BETWEEN",
+       "BLANK",
+       "NOT_BLANK"
+      ],
+      "description": "The condition type. NUMBER_* types compare cell values numerically. CUSTOM_FORMULA evaluates a formula (e.g., \"=$A1>10\"). BLANK/NOT_BLANK check whether a cell is empty."
+     },
+     "conditionValues": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Values for the condition. Omit or pass [] for BLANK and NOT_BLANK. Pass one value for all NUMBER_* single-operand types and CUSTOM_FORMULA. Pass two values for NUMBER_BETWEEN and NUMBER_NOT_BETWEEN (lower bound first)."
+     },
+     "backgroundColor": {
+      "type": "string",
+      "description": "Cell background color as hex (e.g., \"#FF9900\")."
+     },
+     "bold": {
+      "type": "boolean",
+      "description": "Apply bold text formatting."
+     },
+     "italic": {
+      "type": "boolean",
+      "description": "Apply italic text formatting."
+     },
+     "strikethrough": {
+      "type": "boolean",
+      "description": "Apply strikethrough text formatting."
+     },
+     "underline": {
+      "type": "boolean",
+      "description": "Apply underline text formatting."
+     },
+     "foregroundColor": {
+      "type": "string",
+      "description": "Text (foreground) color as hex (e.g., \"#FF0000\")."
+     },
+     "fontSize": {
+      "type": "number",
+      "minimum": 1,
+      "description": "Font size in points."
+     }
+    },
+    "required": [
+     "spreadsheetId",
+     "ranges",
+     "conditionType"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "name": "addConditionalFormatting"
+  },
+  {
+   "description": "Creates collapsible row groups in a Google Sheet using the Sheets API addDimensionGroup request. Each group specifies a range of rows (1-based, inclusive) to collapse.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "spreadsheetId": {
+      "type": "string",
+      "description": "The spreadsheet ID — the long string between /d/ and /edit in a Google Sheets URL."
+     },
+     "sheetName": {
+      "type": "string",
+      "description": "Name of the sheet/tab. Defaults to the first sheet if not provided."
+     },
+     "groups": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "startRowIndex": {
+         "type": "integer",
+         "description": "1-based row number of the first row in the group (inclusive)."
+        },
+        "endRowIndex": {
+         "type": "integer",
+         "description": "1-based row number of the last row in the group (inclusive)."
+        }
+       },
+       "required": [
+        "startRowIndex",
+        "endRowIndex"
+       ],
+       "additionalProperties": false
+      },
+      "minItems": 1,
+      "description": "Array of row ranges to group. Each entry is {startRowIndex, endRowIndex} using 1-based row numbers."
+     }
+    },
+    "required": [
+     "spreadsheetId",
+     "groups"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "name": "groupRows"
+  },
+  {
+   "description": "Removes all row groupings from a sheet by deleting the entire row dimension group. Use before re-running groupRows to prevent duplicate collapse widgets from accumulating across report refreshes.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "spreadsheetId": {
+      "type": "string",
+      "description": "The spreadsheet ID — the long string between /d/ and /edit in a Google Sheets URL."
+     },
+     "sheetName": {
+      "type": "string",
+      "description": "Name of the sheet/tab. Defaults to the first sheet if not provided."
+     },
+     "totalRows": {
+      "type": "integer",
+      "default": 500,
+      "description": "Number of rows to clear groups from (default: 500). Set higher if the sheet has more rows."
+     }
+    },
+    "required": [
+     "spreadsheetId"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "name": "ungroupAllRows"
+  },
+  {
+   "description": "Creates a new comment in a Google Spreadsheet. When you target a specific cell or range, a click-through link to that location is added to the comment body by default (includeCellLink), letting users jump to the cell. Note: the Drive API cannot natively anchor spreadsheet comments to a cell in the Sheets UI, so the comment itself appears under \"All comments\" — the click-through link is the supported way to navigate to the target.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "spreadsheetId": {
+      "type": "string",
+      "description": "The spreadsheet ID — the long string between /d/ and /edit in a Google Sheets URL."
+     },
+     "content": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The text content of the comment."
+     },
+     "sheetName": {
+      "type": "string",
+      "description": "Optional sheet/tab name for cell or range anchors that do not already include a sheet prefix."
+     },
+     "cell": {
+      "type": "string",
+      "description": "Optional target cell in A1 notation (for example \"B3\" or \"Sheet1!B3\"). Used to quote the cell content and build a click-through link to that cell."
+     },
+     "range": {
+      "type": "string",
+      "description": "Optional target range in A1 notation (for example \"B3:D5\" or \"Sheet1!B3:D5\"). The click-through link targets the full range."
+     },
+     "includeCellLink": {
+      "type": "boolean",
+      "default": true,
+      "description": "When a cell or range is given, appends a direct Google Sheets click-through URL (with gid and range) to the comment content so users can jump to the target cell/range. Defaults to true because the Drive API cannot natively anchor spreadsheet comments in the Sheets UI. Has no effect when no cell/range is provided."
+     }
+    },
+    "required": [
+     "spreadsheetId",
+     "content"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "name": "createSheetsComment"
+  },
+  {
+   "description": "Creates or replaces a native Google Sheets cell note on a cell or range. Use this when the review text must be attached to a specific cell in the Sheets UI. This is a cell note, not a threaded Drive comment.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "spreadsheetId": {
+      "type": "string",
+      "description": "The spreadsheet ID — the long string between /d/ and /edit in a Google Sheets URL."
+     },
+     "range": {
+      "type": "string",
+      "description": "A1 notation cell or range to attach the note to, e.g. \"Sheet1!F94\" or \"F94\"."
+     },
+     "content": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The note content to attach to the target cell/range."
+     }
+    },
+    "required": [
+     "spreadsheetId",
+     "range",
+     "content"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "name": "createSheetsCellNote"
+  },
+  {
+   "description": "Lists all comments in a Google Spreadsheet. Filter by sheet name, specific row(s), specific cell, or a cell range. Returns comment IDs needed for getSheetsComment, replyToSheetsComment, resolveSheetsComment, or deleteSheetsComment.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "spreadsheetId": {
+      "type": "string",
+      "description": "The spreadsheet ID — the long string between /d/ and /edit in a Google Sheets URL."
+     },
+     "sheetName": {
+      "type": "string",
+      "description": "Optional: filter comments to only this sheet/tab name."
+     },
+     "row": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Optional: filter to comments on this specific row number (1-based, e.g., 5 for row 5)."
+     },
+     "rows": {
+      "type": "array",
+      "items": {
+       "type": "integer",
+       "minimum": 1
+      },
+      "description": "Optional: filter to comments on any of these row numbers (1-based, e.g., [3, 5, 12]). Ignored if \"row\" is set."
+     },
+     "cell": {
+      "type": "string",
+      "description": "Optional: filter to comments on this specific cell in A1 notation (e.g., \"B3\"). Overrides row/rows filters."
+     },
+     "range": {
+      "type": "string",
+      "description": "Optional: filter to comments within this A1 range (e.g., \"A1:D10\", \"B:B\" for entire column B). Overrides row/rows/cell filters."
+     },
+     "includeResolved": {
+      "type": "boolean",
+      "default": false,
+      "description": "If true, include resolved comments. Defaults to false."
+     }
+    },
+    "required": [
+     "spreadsheetId"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "name": "listSheetsComments"
+  },
+  {
+   "description": "Gets a specific comment and its full reply thread from a Google Spreadsheet. Use listSheetsComments first to find the comment ID.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "spreadsheetId": {
+      "type": "string",
+      "description": "The spreadsheet ID — the long string between /d/ and /edit in a Google Sheets URL."
+     },
+     "commentId": {
+      "type": "string",
+      "description": "The ID of the comment to retrieve."
+     }
+    },
+    "required": [
+     "spreadsheetId",
+     "commentId"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "name": "getSheetsComment"
+  },
+  {
+   "description": "Adds a reply to an existing comment thread in a Google Spreadsheet. Use listSheetsComments or getSheetsComment to find the comment ID.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "spreadsheetId": {
+      "type": "string",
+      "description": "The spreadsheet ID — the long string between /d/ and /edit in a Google Sheets URL."
+     },
+     "commentId": {
+      "type": "string",
+      "description": "The ID of the comment to reply to."
+     },
+     "content": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The text content of the reply."
+     }
+    },
+    "required": [
+     "spreadsheetId",
+     "commentId",
+     "content"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "name": "replyToSheetsComment"
+  },
+  {
+   "description": "Marks a comment as resolved in a Google Spreadsheet. Note: resolved status may not persist in the Sheets UI due to a Drive API limitation.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "spreadsheetId": {
+      "type": "string",
+      "description": "The spreadsheet ID — the long string between /d/ and /edit in a Google Sheets URL."
+     },
+     "commentId": {
+      "type": "string",
+      "description": "The ID of the comment to resolve."
+     }
+    },
+    "required": [
+     "spreadsheetId",
+     "commentId"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "name": "resolveSheetsComment"
+  },
+  {
+   "description": "Permanently deletes a comment and all its replies from a Google Spreadsheet.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "spreadsheetId": {
+      "type": "string",
+      "description": "The spreadsheet ID — the long string between /d/ and /edit in a Google Sheets URL."
+     },
+     "commentId": {
+      "type": "string",
+      "description": "The ID of the comment to delete."
+     }
+    },
+    "required": [
+     "spreadsheetId",
+     "commentId"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "name": "deleteSheetsComment"
+  },
+  {
+   "description": "Creates a new named table with specific column types. Tables provide structured data with typed columns, automatic formatting, and special features like dropdown validation.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "spreadsheetId": {
+      "type": "string",
+      "description": "The spreadsheet ID — the long string between /d/ and /edit in a Google Sheets URL."
+     },
+     "name": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Unique name for the table within this spreadsheet. Table names must be unique."
+     },
+     "range": {
+      "type": "string",
+      "description": "A1 notation range for the table (e.g., \"Sheet1!A1:E10\"). Must be within existing sheet boundaries."
+     },
+     "columns": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "columnName": {
+         "type": "string",
+         "minLength": 1,
+         "description": "Display name for the column header."
+        },
+        "columnType": {
+         "type": "string",
+         "enum": [
+          "TEXT",
+          "NUMBER",
+          "DATE",
+          "DROPDOWN",
+          "CHECKBOX",
+          "PERCENT",
+          "CURRENCY"
+         ],
+         "description": "Data type for the column (default: TEXT)."
+        },
+        "dropdownValues": {
+         "type": "array",
+         "items": {
+          "type": "string"
+         },
+         "description": "Required for DROPDOWN type: list of dropdown options."
+        }
+       },
+       "required": [
+        "columnName"
+       ],
+       "additionalProperties": false
+      },
+      "description": "Column definitions. If not specified, columns are auto-detected from first row."
+     },
+     "hasHeaderRow": {
+      "type": "boolean",
+      "default": true,
+      "description": "Whether the table has a header row (default: true)."
+     },
+     "hasFooterRow": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether the table should have a footer row (default: false)."
+     }
+    },
+    "required": [
+     "spreadsheetId",
+     "name",
+     "range"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "name": "createTable"
+  },
+  {
+   "description": "Lists all tables in a spreadsheet or specific sheet. Use this to discover table names and IDs before performing table operations.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "spreadsheetId": {
+      "type": "string",
+      "description": "The spreadsheet ID — the long string between /d/ and /edit in a Google Sheets URL."
+     },
+     "sheetName": {
+      "type": "string",
+      "description": "Optional: filter tables to only those on this specific sheet."
+     }
+    },
+    "required": [
+     "spreadsheetId"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "name": "listTables"
+  },
+  {
+   "description": "Gets detailed information about a specific table including its columns, range, and properties. Use the table name or ID returned by listTables.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "spreadsheetId": {
+      "type": "string",
+      "description": "The spreadsheet ID — the long string between /d/ and /edit in a Google Sheets URL."
+     },
+     "tableIdentifier": {
+      "type": "string",
+      "description": "The table name or table ID. Names are resolved first, then IDs. Use listTables to see available tables."
+     }
+    },
+    "required": [
+     "spreadsheetId",
+     "tableIdentifier"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "name": "getTable"
+  },
+  {
+   "description": "Deletes a table from a spreadsheet. By default, only removes the table object and formatting while keeping the cell data. Optionally clears the data as well.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "spreadsheetId": {
+      "type": "string",
+      "description": "The spreadsheet ID — the long string between /d/ and /edit in a Google Sheets URL."
+     },
+     "tableIdentifier": {
+      "type": "string",
+      "description": "The table name or table ID to delete. Use listTables to see available tables."
+     },
+     "deleteData": {
+      "type": "boolean",
+      "default": false,
+      "description": "If true, also clears the cell data in the table range. If false (default), only removes the table object and formatting."
+     }
+    },
+    "required": [
+     "spreadsheetId",
+     "tableIdentifier"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "name": "deleteTable"
+  },
+  {
+   "description": "Modifies a table's dimensions (add/remove rows and columns) by updating its range. The new range must include the original table range.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "spreadsheetId": {
+      "type": "string",
+      "description": "The spreadsheet ID — the long string between /d/ and /edit in a Google Sheets URL."
+     },
+     "tableIdentifier": {
+      "type": "string",
+      "description": "The table name or table ID to update. Use listTables to see available tables."
+     },
+     "range": {
+      "type": "string",
+      "description": "New A1 notation range for the table (e.g., \"Sheet1!A1:F15\"). Must include the original table range."
+     }
+    },
+    "required": [
+     "spreadsheetId",
+     "tableIdentifier",
+     "range"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "name": "updateTableRange"
+  },
+  {
+   "description": "Appends rows to the end of a table using table-aware insertion. This method respects footers and automatically inserts rows before the footer if one exists.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "spreadsheetId": {
+      "type": "string",
+      "description": "The spreadsheet ID — the long string between /d/ and /edit in a Google Sheets URL."
+     },
+     "tableIdentifier": {
+      "type": "string",
+      "description": "The table name or table ID to append rows to. Use listTables to see available tables."
+     },
+     "values": {
+      "type": "array",
+      "items": {
+       "type": "array",
+       "items": {
+        "type": [
+         "string",
+         "number",
+         "boolean",
+         "null"
+        ]
+       }
+      },
+      "minItems": 1,
+      "description": "2D array of values to append. Each inner array represents a row."
+     },
+     "valueInputOption": {
+      "type": "string",
+      "enum": [
+       "RAW",
+       "USER_ENTERED"
+      ],
+      "default": "USER_ENTERED",
+      "description": "How input data should be interpreted. RAW: values are stored as-is. USER_ENTERED (default): values are parsed as if typed by a user."
+     }
+    },
+    "required": [
+     "spreadsheetId",
+     "tableIdentifier",
+     "values"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "name": "appendTableRows"
+  },
+  {
+   "description": "Inserts a chart into a Google Sheet. Supports bar, column, line, area, scatter, pie, donut, and treemap (hierarchical) chart types. For treemap charts, the data must have a label column and a parent label column (use empty string for root nodes) plus a numeric size column. Chart is placed as an overlay at the specified anchor cell.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "spreadsheetId": {
+      "type": "string",
+      "description": "The spreadsheet ID — the long string between /d/ and /edit in a Google Sheets URL."
+     },
+     "sheetName": {
+      "type": "string",
+      "description": "Name of the sheet/tab containing the data. Defaults to the first sheet."
+     },
+     "chartType": {
+      "type": "string",
+      "enum": [
+       "BAR",
+       "COLUMN",
+       "LINE",
+       "AREA",
+       "SCATTER",
+       "PIE",
+       "DONUT",
+       "TREEMAP"
+      ],
+      "description": "Chart type to create."
+     },
+     "stackedType": {
+      "type": "string",
+      "enum": [
+       "NOT_STACKED",
+       "STACKED",
+       "PERCENT_STACKED"
+      ],
+      "default": "NOT_STACKED",
+      "description": "For bar/column/area charts: whether to stack series. NOT_STACKED = grouped, STACKED = absolute stacked, PERCENT_STACKED = 100% stacked."
+     },
+     "title": {
+      "type": "string",
+      "description": "Chart title."
+     },
+     "dataRange": {
+      "type": "string",
+      "description": "A1 notation range of the data (e.g., \"A1:E50\"). Include the header row if present."
+     },
+     "headerRow": {
+      "type": "boolean",
+      "default": true,
+      "description": "Whether the first row of the data range is a header row."
+     },
+     "labelColumnIndex": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "For pie/donut/treemap: 1-based column index for node labels (default: 1). For treemap this is the leaf/child label."
+     },
+     "parentColumnIndex": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "For treemap: 1-based column index for parent node labels. Root nodes should have an empty string in this column."
+     },
+     "valueColumnIndex": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "For pie/donut/treemap: 1-based column index for the numeric size/value (default: 2)."
+     },
+     "anchorRow": {
+      "type": "integer",
+      "minimum": 0,
+      "default": 0,
+      "description": "Row index (0-based) of the anchor cell for chart placement."
+     },
+     "anchorColumn": {
+      "type": "integer",
+      "minimum": 0,
+      "default": 6,
+      "description": "Column index (0-based) of the anchor cell for chart placement."
+     },
+     "offsetXPixels": {
+      "type": "integer",
+      "default": 0,
+      "description": "Horizontal offset in pixels from the anchor cell."
+     },
+     "offsetYPixels": {
+      "type": "integer",
+      "default": 0,
+      "description": "Vertical offset in pixels from the anchor cell."
+     },
+     "widthPixels": {
+      "type": "integer",
+      "default": 600,
+      "description": "Chart width in pixels."
+     },
+     "heightPixels": {
+      "type": "integer",
+      "default": 400,
+      "description": "Chart height in pixels."
+     }
+    },
+    "required": [
+     "spreadsheetId",
+     "chartType",
+     "dataRange"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "name": "insertChart"
+  },
+  {
+   "description": "Deletes a chart from a Google Spreadsheet by chart ID. The chart ID is returned when a chart is created with insertChart.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "spreadsheetId": {
+      "type": "string",
+      "description": "The spreadsheet ID — the long string between /d/ and /edit in a Google Sheets URL."
+     },
+     "chartId": {
+      "type": "integer",
+      "description": "The numeric chart ID to delete."
+     }
+    },
+    "required": [
+     "spreadsheetId",
+     "chartId"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "name": "deleteChart"
+  },
+  {
+   "description": "Replaces the entire document body with content parsed from markdown. Supports headings, bold, italic, strikethrough, links, and bullet/numbered lists. Use readDocument with format='markdown' first to get the current content, edit it, then call this tool to apply changes.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "documentId": {
+      "type": "string",
+      "description": "The document ID — the long string between /d/ and /edit in a Google Docs URL."
+     },
+     "markdown": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500000,
+      "description": "The markdown content to apply to the document."
+     },
+     "preserveTitle": {
+      "type": "boolean",
+      "default": false,
+      "description": "If true, preserves the first heading/title and replaces content after it."
+     },
+     "tabId": {
+      "type": "string",
+      "description": "The ID of the specific tab to replace content in. If not specified, replaces content in the first tab."
+     },
+     "firstHeadingAsTitle": {
+      "type": "boolean",
+      "default": true,
+      "description": "If true (default), the first H1 heading (# ...) in the markdown is styled as a Google Docs TITLE instead of Heading 1. Useful when the markdown represents a full document whose first line is the document title. Set to false if the first H1 should remain a Heading 1."
+     },
+     "suggestMode": {
+      "type": "boolean",
+      "default": false,
+      "description": "When true, apply as pending suggestions for review instead of direct edits."
+     }
+    },
+    "required": [
+     "documentId",
+     "markdown"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "name": "replaceDocumentWithMarkdown"
+  },
+  {
+   "description": "Appends formatted content to the end of a document using markdown syntax. Supports headings, bold, italic, strikethrough, links, and bullet/numbered lists. Use this instead of appendText when you need formatting.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "documentId": {
+      "type": "string",
+      "description": "The document ID — the long string between /d/ and /edit in a Google Docs URL."
+     },
+     "markdown": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The markdown content to append."
+     },
+     "addNewlineIfNeeded": {
+      "type": "boolean",
+      "default": true,
+      "description": "Add spacing before appended content if needed."
+     },
+     "tabId": {
+      "type": "string",
+      "description": "The ID of the specific tab to append to. If not specified, appends to the first tab."
+     },
+     "firstHeadingAsTitle": {
+      "type": "boolean",
+      "default": false,
+      "description": "If true, the first H1 heading (# ...) in the markdown is styled as a Google Docs TITLE instead of Heading 1. Useful when the markdown represents a full document whose first line is the document title."
+     },
+     "suggestMode": {
+      "type": "boolean",
+      "default": false,
+      "description": "When true, apply as pending suggestions for review instead of direct edits."
+     }
+    },
+    "required": [
+     "documentId",
+     "markdown"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "name": "appendMarkdown"
+  },
+  {
+   "description": "Replaces a specific character range in a document with formatted markdown content. Use readDocument with format='json' to determine the start and end indices of the content you want to replace. Supports headings, bold, italic, strikethrough, links, bullet/numbered lists, code blocks, horizontal rules, and tables.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "documentId": {
+      "type": "string",
+      "description": "The document ID — the long string between /d/ and /edit in a Google Docs URL."
+     },
+     "startIndex": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "1-based character index where the replacement range begins (inclusive). Use readDocument with format='json' to find the correct index."
+     },
+     "endIndex": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "1-based character index where the replacement range ends (exclusive). Use readDocument with format='json' to find the correct index."
+     },
+     "markdown": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The markdown content to insert in place of the deleted range."
+     },
+     "tabId": {
+      "type": "string",
+      "description": "The ID of the specific tab to modify. If not specified, modifies the first tab."
+     },
+     "suggestMode": {
+      "type": "boolean",
+      "default": false,
+      "description": "When true, apply as pending suggestions for review instead of direct edits."
+     }
+    },
+    "required": [
+     "documentId",
+     "startIndex",
+     "endIndex",
+     "markdown"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "name": "replaceRangeWithMarkdown"
+  },
+  {
+   "description": "Lists Gmail messages for the authenticated user. Supports the full Gmail search syntax via the q parameter (e.g. \"is:unread\", \"from:alice@example.com\", \"subject:invoice newer_than:7d\"). Returns message IDs with sender, subject, date, and snippet for each result.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "maxResults": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100,
+      "default": 10,
+      "description": "Maximum number of messages to return (1-100). Defaults to 10."
+     },
+     "q": {
+      "type": "string",
+      "description": "Gmail search query using the same syntax as the Gmail search box. Examples: \"is:unread\", \"from:boss@acme.com\", \"has:attachment newer_than:3d\"."
+     },
+     "labelIds": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Only return messages with these label IDs (e.g. [\"INBOX\"], [\"STARRED\"]). Use listLabels to discover custom label IDs."
+     },
+     "includeSpamTrash": {
+      "type": "boolean",
+      "default": false,
+      "description": "If true, also include messages from SPAM and TRASH."
+     }
+    },
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "name": "listMessages"
+  },
+  {
+   "description": "Fetches a single Gmail message by ID with headers, decoded plain-text body, HTML body, and a list of attachments (metadata only). Use listMessages to discover message IDs.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "messageId": {
+      "type": "string",
+      "description": "The Gmail message ID, typically from listMessages results."
+     },
+     "format": {
+      "type": "string",
+      "enum": [
+       "full",
+       "metadata",
+       "minimal"
+      ],
+      "default": "full",
+      "description": "\"full\" returns headers + body + attachments; \"metadata\" returns headers only; \"minimal\" returns just labels/snippet."
+     }
+    },
+    "required": [
+     "messageId"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "name": "getMessage"
+  },
+  {
+   "description": "Downloads one attachment of a Gmail message to a local file. Get messageId and partId (or attachmentId) from getMessage. Returns the saved path, size in bytes, and MIME type. Will not overwrite an existing file unless overwrite is true. Requires GOOGLE_DOCS_MCP_DOWNLOAD_ROOTS to be set. Not available in remote (httpStream) mode.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "messageId": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The Gmail message ID, from listMessages or getMessage."
+     },
+     "partId": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The partId of the attachment from getMessage. Preferred: Gmail issues a new attachmentId on every fetch, so partId is the stable way to pick an attachment."
+     },
+     "attachmentId": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The attachmentId from getMessage. Only used when partId is not given; the file name and MIME type can then only be found if the ID still matches."
+     },
+     "savePath": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Local file path, or an existing directory (or a path ending in \"/\"), to save to. In a directory the attachment's sanitized file name is used. Must stay inside GOOGLE_DOCS_MCP_DOWNLOAD_ROOTS, which must be set for this tool. Hidden files and folders (any part starting with \".\") are refused."
+     },
+     "overwrite": {
+      "type": "boolean",
+      "default": false,
+      "description": "Replace an existing file at the destination. Defaults to false."
+     }
+    },
+    "required": [
+     "messageId",
+     "savePath"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "name": "downloadMessageAttachment"
+  },
+  {
+   "description": "Sends a plain-text email from the authenticated Gmail account. Supports cc/bcc and optional threading by passing replyToMessageId (which copies threadId and sets In-Reply-To/References so the reply lands in the same thread).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "to": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "array",
+        "items": {
+         "type": "string"
+        },
+        "minItems": 1
+       }
+      ],
+      "description": "Recipient email address, or an array of recipient email addresses."
+     },
+     "subject": {
+      "type": "string",
+      "description": "Email subject line."
+     },
+     "body": {
+      "type": "string",
+      "description": "Plain-text body of the email."
+     },
+     "cc": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Optional list of Cc recipients."
+     },
+     "bcc": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Optional list of Bcc recipients."
+     },
+     "replyToMessageId": {
+      "type": "string",
+      "description": "Optional Gmail message ID to reply to. When set, the new email is threaded with the original and uses In-Reply-To/References headers."
+     }
+    },
+    "required": [
+     "to",
+     "subject",
+     "body"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "name": "sendEmail"
+  },
+  {
+   "description": "Moves a Gmail message to Trash. This is the same as clicking Delete in the Gmail UI — reversible from the Trash folder for 30 days. Not a permanent delete.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "messageId": {
+      "type": "string",
+      "description": "The Gmail message ID to move to Trash."
+     }
+    },
+    "required": [
+     "messageId"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "name": "trashMessage"
+  },
+  {
+   "description": "Adds and/or removes labels on a Gmail message. Use this to star (add STARRED), archive (remove INBOX), mark read (remove UNREAD), or apply custom labels. Discover label IDs with listLabels. At least one of addLabelIds or removeLabelIds must be provided.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "messageId": {
+      "type": "string",
+      "description": "The Gmail message ID to modify."
+     },
+     "addLabelIds": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Label IDs to add (e.g. [\"STARRED\"], [\"IMPORTANT\"], or a custom label ID from listLabels)."
+     },
+     "removeLabelIds": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Label IDs to remove (e.g. [\"INBOX\"] to archive, [\"UNREAD\"] to mark as read)."
+     }
+    },
+    "required": [
+     "messageId"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "name": "modifyMessageLabels"
+  },
+  {
+   "description": "Lists all Gmail labels for the authenticated user, including system labels (INBOX, SENT, STARRED, UNREAD, etc.) and custom user-created labels. Use the returned IDs with modifyMessageLabels or listMessages labelIds filter.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "name": "listLabels"
+  },
+  {
+   "description": "Creates a Gmail draft (does NOT send). Use this for AI-composed emails that the user should review before sending. The draft appears in the Gmail Drafts folder and can be sent later with sendDraft, edited with updateDraft, or deleted with deleteDraft. Supports threading via replyToMessageId and local file attachments. The response includes the From address of the account the draft was created in.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "to": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "array",
+        "items": {
+         "type": "string"
+        },
+        "minItems": 1
+       }
+      ],
+      "description": "Recipient email address, or an array of recipient email addresses."
+     },
+     "subject": {
+      "type": "string",
+      "description": "Email subject line."
+     },
+     "body": {
+      "type": "string",
+      "description": "Plain-text body of the draft."
+     },
+     "cc": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Optional list of Cc recipients."
+     },
+     "bcc": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Optional list of Bcc recipients."
+     },
+     "replyToMessageId": {
+      "type": "string",
+      "description": "Optional Gmail message ID to draft a reply to. The draft is threaded with the original."
+     },
+     "attachments": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Optional absolute paths of local files to attach, such as a screenshot. Only files under the directories in the GMAIL_ATTACHMENT_ROOTS env var can be attached; while it is unset, attachments are refused. Combined limit 18000000 bytes."
+     }
+    },
+    "required": [
+     "to",
+     "subject",
+     "body"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "name": "createDraft"
+  },
+  {
+   "description": "Lists Gmail drafts for the authenticated user. Returns draft IDs along with the recipient, subject, snippet, and date for each. Use sendDraft, updateDraft, or deleteDraft to act on a returned draft.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "maxResults": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100,
+      "default": 25,
+      "description": "Maximum number of drafts to return (1-100). Defaults to 25."
+     },
+     "q": {
+      "type": "string",
+      "description": "Optional Gmail search query to filter drafts (e.g. \"subject:proposal\")."
+     }
+    },
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "name": "listDrafts"
+  },
+  {
+   "description": "Fetches a single Gmail draft by ID with full headers, body, and a list of attachments (metadata only). Use listDrafts to discover draft IDs.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "draftId": {
+      "type": "string",
+      "description": "The Gmail draft ID, typically from listDrafts results."
+     }
+    },
+    "required": [
+     "draftId"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "name": "getDraft"
+  },
+  {
+   "description": "Replaces the contents of an existing Gmail draft. The new contents fully overwrite the old draft (this is a full replace, not a patch), attachments included: pass attachments again or the draft loses them. The draft stays in its thread unless replyToMessageId names another message. Use this when iterating on an AI-composed draft before sending.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "draftId": {
+      "type": "string",
+      "description": "The Gmail draft ID to update."
+     },
+     "to": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "array",
+        "items": {
+         "type": "string"
+        },
+        "minItems": 1
+       }
+      ],
+      "description": "Recipient email address, or an array of recipient email addresses."
+     },
+     "subject": {
+      "type": "string",
+      "description": "Email subject line."
+     },
+     "body": {
+      "type": "string",
+      "description": "New plain-text body of the draft."
+     },
+     "cc": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Optional list of Cc recipients."
+     },
+     "bcc": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Optional list of Bcc recipients."
+     },
+     "replyToMessageId": {
+      "type": "string",
+      "description": "Optional Gmail message ID to thread the draft with."
+     },
+     "attachments": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Optional absolute paths of local files to attach, such as a screenshot. Only files under the directories in the GMAIL_ATTACHMENT_ROOTS env var can be attached; while it is unset, attachments are refused. Combined limit 18000000 bytes."
+     }
+    },
+    "required": [
+     "draftId",
+     "to",
+     "subject",
+     "body"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "name": "updateDraft"
+  },
+  {
+   "description": "Sends an existing Gmail draft. After sending, the draft is removed and the message appears in Sent. This is the second half of the compose-review-send flow that pairs with createDraft.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "draftId": {
+      "type": "string",
+      "description": "The Gmail draft ID to send (from createDraft or listDrafts)."
+     }
+    },
+    "required": [
+     "draftId"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "name": "sendDraft"
+  },
+  {
+   "description": "Permanently deletes a Gmail draft. This is irreversible — the draft is removed entirely, not moved to Trash. Use when an AI-composed draft was rejected or replaced.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "draftId": {
+      "type": "string",
+      "description": "The Gmail draft ID to delete (from createDraft or listDrafts)."
+     }
+    },
+    "required": [
+     "draftId"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "name": "deleteDraft"
+  },
+  {
+   "description": "Composite tool: fetches the user's most recent unread Gmail messages with full content and heuristic categorization in a single call. Returns headers, body excerpts, labels, plus per-message signals (newsletter, meeting reference, contains question, action requested) AND aggregate stats (total unread, top senders, breakdown by category). Designed for AI inbox triage workflows — use the returned data to decide which messages need a reply, can be archived, or warrant a draft response. Pairs naturally with createDraft, modifyMessageLabels, and trashMessage.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "maxResults": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 50,
+      "default": 20,
+      "description": "How many unread messages to triage in one pass (1-50). Defaults to 20."
+     },
+     "additionalQuery": {
+      "type": "string",
+      "description": "Optional Gmail query appended to \"is:unread\", e.g. \"newer_than:2d\" or \"-from:notifications@\"."
+     },
+     "bodyExcerptLength": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 2000,
+      "default": 400,
+      "description": "Max characters of body text to include per message (0 to skip bodies)."
+     }
+    },
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "name": "triageInbox"
+  },
+  {
+   "description": "Lists or searches Google Calendar events. Defaults to the user's primary calendar starting now. Use timeMin/timeMax (RFC3339 timestamps) to bound the window, q for free-text search, and maxResults to cap the count. Returns event IDs needed for updateEvent and deleteEvent.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "calendarId": {
+      "type": "string",
+      "default": "primary",
+      "description": "Calendar ID. Defaults to \"primary\" (the user's main calendar)."
+     },
+     "q": {
+      "type": "string",
+      "description": "Free-text search across summary, description, location, and attendees."
+     },
+     "timeMin": {
+      "type": "string",
+      "description": "Lower bound (inclusive) as RFC3339 timestamp, e.g. \"2026-04-10T00:00:00-08:00\". Defaults to now."
+     },
+     "timeMax": {
+      "type": "string",
+      "description": "Upper bound (exclusive) as RFC3339 timestamp."
+     },
+     "maxResults": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 2500,
+      "default": 25,
+      "description": "Maximum number of events to return (1-2500). Defaults to 25."
+     },
+     "singleEvents": {
+      "type": "boolean",
+      "default": true,
+      "description": "If true (default), expands recurring events into individual instances. Set false to receive recurring events as a single record."
+     }
+    },
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "name": "listEvents"
+  },
+  {
+   "description": "Creates a new event on a Google Calendar. Supports timed events (start/end with dateTime) and all-day events (start/end with date). Set sendUpdates to email invitations to attendees.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "calendarId": {
+      "type": "string",
+      "default": "primary",
+      "description": "Calendar ID. Defaults to \"primary\"."
+     },
+     "summary": {
+      "type": "string",
+      "description": "Event title."
+     },
+     "description": {
+      "type": "string",
+      "description": "Event description / notes."
+     },
+     "location": {
+      "type": "string",
+      "description": "Physical address or location string."
+     },
+     "start": {
+      "type": "object",
+      "properties": {
+       "dateTime": {
+        "type": "string",
+        "description": "RFC3339 timestamp with timezone offset, e.g. \"2026-04-15T14:00:00-08:00\". Use this for timed events."
+       },
+       "date": {
+        "type": "string",
+        "description": "ISO date \"YYYY-MM-DD\" for all-day events. Use instead of dateTime."
+       },
+       "timeZone": {
+        "type": "string",
+        "description": "IANA timezone like \"America/Los_Angeles\". Optional when dateTime has an offset."
+       }
+      },
+      "additionalProperties": false,
+      "description": "Event start. Provide dateTime or date."
+     },
+     "end": {
+      "$ref": "#/properties/start",
+      "description": "Event end. Provide dateTime or date. For all-day events, end.date is exclusive."
+     },
+     "attendees": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "email": {
+         "type": "string",
+         "description": "Attendee email address."
+        },
+        "optional": {
+         "type": "boolean",
+         "description": "Mark attendee as optional."
+        }
+       },
+       "required": [
+        "email"
+       ],
+       "additionalProperties": false
+      },
+      "description": "List of attendees to invite."
+     },
+     "sendUpdates": {
+      "type": "string",
+      "enum": [
+       "all",
+       "externalOnly",
+       "none"
+      ],
+      "default": "none",
+      "description": "Whether to send email invitations: \"all\" sends to everyone, \"externalOnly\" only to non-domain attendees, \"none\" sends nothing (default)."
+     },
+     "conferenceData": {
+      "type": "boolean",
+      "default": false,
+      "description": "If true, attaches an automatically generated Google Meet link to the event."
+     }
+    },
+    "required": [
+     "summary",
+     "start",
+     "end"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "name": "createEvent"
+  },
+  {
+   "description": "Updates an existing Google Calendar event with PATCH semantics — only the fields you provide are changed; everything else stays the same. Common uses: reschedule (set start+end), retitle (set summary), add/remove attendees (set attendees array which fully replaces).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "calendarId": {
+      "type": "string",
+      "default": "primary",
+      "description": "Calendar ID. Defaults to \"primary\"."
+     },
+     "eventId": {
+      "type": "string",
+      "description": "The event ID to update (from listEvents)."
+     },
+     "summary": {
+      "type": "string",
+      "description": "New event title."
+     },
+     "description": {
+      "type": "string",
+      "description": "New event description."
+     },
+     "location": {
+      "type": "string",
+      "description": "New location."
+     },
+     "start": {
+      "type": "object",
+      "properties": {
+       "dateTime": {
+        "type": "string",
+        "description": "RFC3339 timestamp with timezone offset, e.g. \"2026-04-15T14:00:00-08:00\". Use this for timed events."
+       },
+       "date": {
+        "type": "string",
+        "description": "ISO date \"YYYY-MM-DD\" for all-day events. Use instead of dateTime."
+       },
+       "timeZone": {
+        "type": "string",
+        "description": "IANA timezone like \"America/Los_Angeles\". Optional when dateTime has an offset."
+       }
+      },
+      "additionalProperties": false,
+      "description": "New start time."
+     },
+     "end": {
+      "$ref": "#/properties/start",
+      "description": "New end time."
+     },
+     "attendees": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "email": {
+         "type": "string"
+        },
+        "optional": {
+         "type": "boolean"
+        }
+       },
+       "required": [
+        "email"
+       ],
+       "additionalProperties": false
+      },
+      "description": "Replaces the entire attendee list. To add one, fetch the event first."
+     },
+     "sendUpdates": {
+      "type": "string",
+      "enum": [
+       "all",
+       "externalOnly",
+       "none"
+      ],
+      "default": "none",
+      "description": "Whether to email attendees about the change."
+     }
+    },
+    "required": [
+     "eventId"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "name": "updateEvent"
+  },
+  {
+   "description": "Deletes an event from a Google Calendar. This is permanent — the event is removed, not trashed. Use sendUpdates to email cancellations to attendees.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "calendarId": {
+      "type": "string",
+      "default": "primary",
+      "description": "Calendar ID. Defaults to \"primary\"."
+     },
+     "eventId": {
+      "type": "string",
+      "description": "The event ID to delete (from listEvents)."
+     },
+     "sendUpdates": {
+      "type": "string",
+      "enum": [
+       "all",
+       "externalOnly",
+       "none"
+      ],
+      "default": "none",
+      "description": "Whether to email cancellation notices to attendees."
+     }
+    },
+    "required": [
+     "eventId"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "name": "deleteEvent"
+  },
+  {
+   "description": "Creates a calendar event from a natural-language string using Google Calendar's quick-add parser. Examples: \"Lunch with Sarah tomorrow at 12pm\", \"Dentist appointment next Tuesday 3-4pm\", \"Team standup every weekday 9am\". Faster than createEvent when you don't need attendees, descriptions, or precise control over fields.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "calendarId": {
+      "type": "string",
+      "default": "primary",
+      "description": "Calendar ID. Defaults to \"primary\"."
+     },
+     "text": {
+      "type": "string",
+      "description": "Natural-language description of the event. Google parses the title and time from this string."
+     },
+     "sendUpdates": {
+      "type": "string",
+      "enum": [
+       "all",
+       "externalOnly",
+       "none"
+      ],
+      "default": "none",
+      "description": "Whether to email invitations (rarely useful for quick add)."
+     }
+    },
+    "required": [
+     "text"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "name": "quickAddEvent"
+  },
+  {
+   "description": "Creates an Apps Script project, optionally bound to a Doc, Sheet, Slides or Form so its triggers and custom menus run inside that file. Optionally writes the initial files in the same call. Requires the Apps Script API to be enabled at https://script.google.com/home/usersettings.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "title": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Title of the new script project."
+     },
+     "parentId": {
+      "type": "string",
+      "description": "File ID of the Doc, Sheet, Slides or Form to bind the project to (a container-bound script). Omit to create a standalone project in Drive."
+     },
+     "files": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "name": {
+         "type": "string",
+         "minLength": 1,
+         "description": "File name without extension, e.g. \"Code\" or \"appsscript\". The manifest file must be named \"appsscript\"."
+        },
+        "type": {
+         "type": "string",
+         "enum": [
+          "SERVER_JS",
+          "HTML",
+          "JSON"
+         ],
+         "description": "File type. Inferred from the name when omitted: \"appsscript\" becomes JSON, names ending in .html become HTML, everything else becomes SERVER_JS."
+        },
+        "source": {
+         "type": "string",
+         "description": "Full file content."
+        }
+       },
+       "required": [
+        "name",
+        "source"
+       ],
+       "additionalProperties": false
+      },
+      "description": "Initial files to write after the project is created. A manifest is added automatically when the list has none."
+     }
+    },
+    "required": [
+     "title"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "name": "createAppsScriptProject"
+  },
+  {
+   "description": "Reads the files of an Apps Script project. Use it before updateAppsScriptContent to see what is already there, or to review code that is currently deployed.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "scriptId": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Script project ID - the long ID in the /projects/<scriptId>/ part of the Apps Script editor URL. This is not the spreadsheet ID."
+     },
+     "versionNumber": {
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "description": "Read a specific saved version instead of the current draft."
+     },
+     "includeSource": {
+      "type": "boolean",
+      "default": true,
+      "description": "Set to false to list file names and types without their content."
+     }
+    },
+    "required": [
+     "scriptId"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "name": "getAppsScriptContent"
+  },
+  {
+   "description": "Writes files into an existing Apps Script project. Default mode \"merge\" replaces same-named files and keeps the rest; mode \"replace\" makes the project contain exactly the files passed in. The manifest is preserved automatically.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "scriptId": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Script project ID - the long ID in the /projects/<scriptId>/ part of the Apps Script editor URL."
+     },
+     "files": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "name": {
+         "type": "string",
+         "minLength": 1,
+         "description": "File name without extension, e.g. \"Code\" or \"appsscript\". The manifest file must be named \"appsscript\"."
+        },
+        "type": {
+         "type": "string",
+         "enum": [
+          "SERVER_JS",
+          "HTML",
+          "JSON"
+         ],
+         "description": "File type. Inferred from the name when omitted: \"appsscript\" becomes JSON, names ending in .html become HTML, everything else becomes SERVER_JS."
+        },
+        "source": {
+         "type": "string",
+         "description": "Full file content."
+        }
+       },
+       "required": [
+        "name",
+        "source"
+       ],
+       "additionalProperties": false
+      },
+      "minItems": 1,
+      "description": "Files to write. Each one replaces the file of the same name."
+     },
+     "mode": {
+      "type": "string",
+      "enum": [
+       "merge",
+       "replace"
+      ],
+      "default": "merge",
+      "description": "merge: keep files that are not in this call (default, safe). replace: delete every file not listed here."
+     }
+    },
+    "required": [
+     "scriptId",
+     "files"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "name": "updateAppsScriptContent"
+  }
+ ]
+}

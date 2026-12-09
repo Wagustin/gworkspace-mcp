@@ -1,0 +1,130 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 600" width="1200" height="600" role="img" aria-labelledby="t d">
+<title id="t">Edit the original, in place</title>
+<desc id="d">A Google Docs page titled Launch plan with two collaborators present. An agent cursor edits three things in place: the paragraph date October becomes September, the table cell 40k becomes 42k, and the link draft-spec-v2 becomes final-spec. A dark panel lists the documents.batchUpdate requests sent for each edit and ends with 200 OK, documentId unchanged. The revision counter goes from 41 to 44 while the URL stays the same.</desc>
+<style><![CDATA[
+.sans{font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}.serif{font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,"Times New Roman",serif}.mono{font-family:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,"DejaVu Sans Mono",monospace;font-variant-numeric:tabular-nums}.fb{transform-box:fill-box}
+@keyframes caret{0.0%{transform:translate(251.0px,326px);opacity:0;}6.429%{transform:translate(251.0px,326px);opacity:0;}7.143%{transform:translate(251.0px,326px);opacity:1;}12.857%{transform:translate(251.0px,326px);opacity:1;animation-timing-function:steps(9,end);}18.571%{transform:translate(338.7px,326px);opacity:1;}24.286%{transform:translate(338.7px,326px);opacity:1;animation-timing-function:cubic-bezier(.65,0,.35,1);}28.571%{transform:translate(671.2px,430px);opacity:1;}32.857%{transform:translate(671.2px,430px);opacity:1;animation-timing-function:steps(3,end);}35.714%{transform:translate(700.0px,430px);opacity:1;}41.429%{transform:translate(700.0px,430px);opacity:1;animation-timing-function:cubic-bezier(.65,0,.35,1);}45.714%{transform:translate(135.0px,506px);opacity:1;}50.714%{transform:translate(135.0px,506px);opacity:1;animation-timing-function:steps(10,end);}55.714%{transform:translate(212.0px,506px);opacity:1;}84.286%{transform:translate(212.0px,506px);opacity:1;animation-timing-function:cubic-bezier(.22,1,.36,1);}87.143%{transform:translate(212.0px,506px);opacity:0;}100.0%{transform:translate(212.0px,506px);opacity:0;}}
+.caret{animation:caret 14.0s linear infinite both;opacity:0}
+@keyframes flag{0.0%{opacity:1;}24.286%{opacity:1;animation-timing-function:cubic-bezier(.22,1,.36,1);}25.714%{opacity:0;}42.143%{opacity:0;animation-timing-function:cubic-bezier(.22,1,.36,1);}45.0%{opacity:1;}100.0%{opacity:1;}}
+.flag{animation:flag 14.0s linear infinite both;}
+@keyframes blink{0%,49%{opacity:1}50%,100%{opacity:0}}.blink{animation:blink 1.06s step-end infinite}
+@keyframes hl1{0.0%{transform:scaleX(0);opacity:1;}8.571%{transform:scaleX(0);opacity:1;animation-timing-function:cubic-bezier(.22,1,.36,1);}11.071%{transform:scaleX(1);opacity:1;}12.143%{transform:scaleX(1);opacity:1;}12.214%{transform:scaleX(1);opacity:0;}100.0%{transform:scaleX(1);opacity:0;}}
+.hl1{animation:hl1 14.0s linear infinite both;transform-origin:0 50%}
+@keyframes old1{0.0%{opacity:1;}12.143%{opacity:1;}12.214%{opacity:0;}90.714%{opacity:0;animation-timing-function:cubic-bezier(.22,1,.36,1);}95.0%{opacity:1;}100.0%{opacity:1;}}
+.old1{animation:old1 14.0s linear infinite both;}
+@keyframes new1{0.0%{clip-path:inset(0 100% 0 0);opacity:1;}12.857%{clip-path:inset(0 100% 0 0);opacity:1;animation-timing-function:steps(9,end);}18.571%{clip-path:inset(0 0 0 0);opacity:1;}88.571%{clip-path:inset(0 0 0 0);opacity:1;animation-timing-function:cubic-bezier(.22,1,.36,1);}91.429%{clip-path:inset(0 0 0 0);opacity:0;}100.0%{clip-path:inset(0 100% 0 0);opacity:0;}}
+.new1{animation:new1 14.0s linear infinite both;}
+.old1{opacity:0}.hl1{opacity:0}
+@keyframes hl2{0.0%{transform:scaleX(0);opacity:1;}29.286%{transform:scaleX(0);opacity:1;animation-timing-function:cubic-bezier(.22,1,.36,1);}31.786%{transform:scaleX(1);opacity:1;}32.143%{transform:scaleX(1);opacity:1;}32.214%{transform:scaleX(1);opacity:0;}100.0%{transform:scaleX(1);opacity:0;}}
+.hl2{animation:hl2 14.0s linear infinite both;transform-origin:0 50%}
+@keyframes old2{0.0%{opacity:1;}32.143%{opacity:1;}32.214%{opacity:0;}90.714%{opacity:0;animation-timing-function:cubic-bezier(.22,1,.36,1);}95.0%{opacity:1;}100.0%{opacity:1;}}
+.old2{animation:old2 14.0s linear infinite both;}
+@keyframes new2{0.0%{clip-path:inset(0 100% 0 0);opacity:1;}32.857%{clip-path:inset(0 100% 0 0);opacity:1;animation-timing-function:steps(3,end);}35.714%{clip-path:inset(0 0 0 0);opacity:1;}88.571%{clip-path:inset(0 0 0 0);opacity:1;animation-timing-function:cubic-bezier(.22,1,.36,1);}91.429%{clip-path:inset(0 0 0 0);opacity:0;}100.0%{clip-path:inset(0 100% 0 0);opacity:0;}}
+.new2{animation:new2 14.0s linear infinite both;}
+.old2{opacity:0}.hl2{opacity:0}
+@keyframes hl3{0.0%{transform:scaleX(0);opacity:1;}46.429%{transform:scaleX(0);opacity:1;animation-timing-function:cubic-bezier(.22,1,.36,1);}48.929%{transform:scaleX(1);opacity:1;}50.0%{transform:scaleX(1);opacity:1;}50.071%{transform:scaleX(1);opacity:0;}100.0%{transform:scaleX(1);opacity:0;}}
+.hl3{animation:hl3 14.0s linear infinite both;transform-origin:0 50%}
+@keyframes old3{0.0%{opacity:1;}50.0%{opacity:1;}50.071%{opacity:0;}90.714%{opacity:0;animation-timing-function:cubic-bezier(.22,1,.36,1);}95.0%{opacity:1;}100.0%{opacity:1;}}
+.old3{animation:old3 14.0s linear infinite both;}
+@keyframes new3{0.0%{clip-path:inset(0 100% 0 0);opacity:1;}50.714%{clip-path:inset(0 100% 0 0);opacity:1;animation-timing-function:steps(10,end);}55.714%{clip-path:inset(0 0 0 0);opacity:1;}88.571%{clip-path:inset(0 0 0 0);opacity:1;animation-timing-function:cubic-bezier(.22,1,.36,1);}91.429%{clip-path:inset(0 0 0 0);opacity:0;}100.0%{clip-path:inset(0 100% 0 0);opacity:0;}}
+.new3{animation:new3 14.0s linear infinite both;}
+.old3{opacity:0}.hl3{opacity:0}
+@keyframes row0{0.0%{opacity:0;transform:translateY(6px);}12.143%{opacity:0;transform:translateY(6px);animation-timing-function:cubic-bezier(.22,1,.36,1);}14.143%{opacity:1;transform:translateY(0);}87.857%{opacity:1;transform:translateY(0);animation-timing-function:cubic-bezier(.22,1,.36,1);}90.714%{opacity:0;transform:translateY(0);}100.0%{opacity:0;transform:translateY(0);}}
+.row0{animation:row0 14.0s linear infinite both;}
+@keyframes row1{0.0%{opacity:0;transform:translateY(6px);}15.0%{opacity:0;transform:translateY(6px);animation-timing-function:cubic-bezier(.22,1,.36,1);}17.0%{opacity:1;transform:translateY(0);}88.071%{opacity:1;transform:translateY(0);animation-timing-function:cubic-bezier(.22,1,.36,1);}90.929%{opacity:0;transform:translateY(0);}100.0%{opacity:0;transform:translateY(0);}}
+.row1{animation:row1 14.0s linear infinite both;}
+@keyframes row2{0.0%{opacity:0;transform:translateY(6px);}32.143%{opacity:0;transform:translateY(6px);animation-timing-function:cubic-bezier(.22,1,.36,1);}34.143%{opacity:1;transform:translateY(0);}88.286%{opacity:1;transform:translateY(0);animation-timing-function:cubic-bezier(.22,1,.36,1);}91.143%{opacity:0;transform:translateY(0);}100.0%{opacity:0;transform:translateY(0);}}
+.row2{animation:row2 14.0s linear infinite both;}
+@keyframes row3{0.0%{opacity:0;transform:translateY(6px);}34.286%{opacity:0;transform:translateY(6px);animation-timing-function:cubic-bezier(.22,1,.36,1);}36.286%{opacity:1;transform:translateY(0);}88.5%{opacity:1;transform:translateY(0);animation-timing-function:cubic-bezier(.22,1,.36,1);}91.357%{opacity:0;transform:translateY(0);}100.0%{opacity:0;transform:translateY(0);}}
+.row3{animation:row3 14.0s linear infinite both;}
+@keyframes row4{0.0%{opacity:0;transform:translateY(6px);}50.0%{opacity:0;transform:translateY(6px);animation-timing-function:cubic-bezier(.22,1,.36,1);}52.0%{opacity:1;transform:translateY(0);}88.714%{opacity:1;transform:translateY(0);animation-timing-function:cubic-bezier(.22,1,.36,1);}91.571%{opacity:0;transform:translateY(0);}100.0%{opacity:0;transform:translateY(0);}}
+.row4{animation:row4 14.0s linear infinite both;}
+@keyframes row5{0.0%{opacity:0;transform:translateY(6px);}52.857%{opacity:0;transform:translateY(6px);animation-timing-function:cubic-bezier(.22,1,.36,1);}54.857%{opacity:1;transform:translateY(0);}88.929%{opacity:1;transform:translateY(0);animation-timing-function:cubic-bezier(.22,1,.36,1);}91.786%{opacity:0;transform:translateY(0);}100.0%{opacity:0;transform:translateY(0);}}
+.row5{animation:row5 14.0s linear infinite both;}
+@keyframes row6{0.0%{opacity:0;transform:translateY(6px);}57.143%{opacity:0;transform:translateY(6px);animation-timing-function:cubic-bezier(.22,1,.36,1);}59.143%{opacity:1;transform:translateY(0);}89.143%{opacity:1;transform:translateY(0);animation-timing-function:cubic-bezier(.22,1,.36,1);}92.0%{opacity:0;transform:translateY(0);}100.0%{opacity:0;transform:translateY(0);}}
+.row6{animation:row6 14.0s linear infinite both;}
+@keyframes foot{0.0%{opacity:0;}61.429%{opacity:0;animation-timing-function:cubic-bezier(.22,1,.36,1);}64.286%{opacity:1;}87.857%{opacity:1;animation-timing-function:cubic-bezier(.22,1,.36,1);}90.714%{opacity:0;}100.0%{opacity:0;}}
+.foot{animation:foot 14.0s linear infinite both;}
+@keyframes rev41{0.0%{opacity:1;}19.214%{opacity:1;}19.286%{opacity:0;}94.214%{opacity:0;}94.286%{opacity:1;}100.0%{opacity:1;}}
+.rev41{animation:rev41 14.0s linear infinite both;}
+.rev41{opacity:0}
+@keyframes rev42{0.0%{opacity:0;}19.214%{opacity:0;}19.286%{opacity:1;}36.357%{opacity:1;}36.429%{opacity:0;}100.0%{opacity:0;}}
+.rev42{animation:rev42 14.0s linear infinite both;}
+.rev42{opacity:0}
+@keyframes rev43{0.0%{opacity:0;}36.357%{opacity:0;}36.429%{opacity:1;}58.5%{opacity:1;}58.571%{opacity:0;}100.0%{opacity:0;}}
+.rev43{animation:rev43 14.0s linear infinite both;}
+.rev43{opacity:0}
+@keyframes rev44{0.0%{opacity:0;}58.5%{opacity:0;}58.571%{opacity:1;}94.214%{opacity:1;}94.286%{opacity:0;}100.0%{opacity:0;}}
+.rev44{animation:rev44 14.0s linear infinite both;}
+@keyframes ring0{0.0%{transform:scale(1);opacity:0;}19.286%{transform:scale(1);opacity:.8;animation-timing-function:cubic-bezier(.22,1,.36,1);}24.286%{transform:scale(1.7);opacity:0;}36.429%{transform:scale(1);opacity:.8;animation-timing-function:cubic-bezier(.22,1,.36,1);}41.429%{transform:scale(1.7);opacity:0;}58.571%{transform:scale(1);opacity:.8;animation-timing-function:cubic-bezier(.22,1,.36,1);}63.571%{transform:scale(1.7);opacity:0;}100.0%{transform:scale(1.7);opacity:0;}}
+.ring0{animation:ring0 14.0s linear infinite both;transform-origin:50% 50%}
+@keyframes ring1{0.0%{transform:scale(1);opacity:0;}20.143%{transform:scale(1);opacity:.8;animation-timing-function:cubic-bezier(.22,1,.36,1);}25.143%{transform:scale(1.7);opacity:0;}37.286%{transform:scale(1);opacity:.8;animation-timing-function:cubic-bezier(.22,1,.36,1);}42.286%{transform:scale(1.7);opacity:0;}59.429%{transform:scale(1);opacity:.8;animation-timing-function:cubic-bezier(.22,1,.36,1);}64.429%{transform:scale(1.7);opacity:0;}100.0%{transform:scale(1.7);opacity:0;}}
+.ring1{animation:ring1 14.0s linear infinite both;transform-origin:50% 50%}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}.caret{opacity:0}}
+]]></style>
+<rect width="1200" height="600" rx="16" fill="#F6F5F1"/>
+<rect x=".5" y=".5" width="1199" height="599" rx="15.5" fill="none" stroke="#DEDBD2"/>
+<text class="mono" x="56" y="62" font-size="14" letter-spacing="1.6" fill="#6B6964">GOOGLE-WORKSPACE-MCP</text>
+<text class="mono" x="1144" y="62" font-size="14" letter-spacing="1.6" fill="#6B6964" text-anchor="end">RUST  /  MCP OVER STDIO  /  MIT</text>
+<text class="serif" x="54" y="122" font-size="46" fill="#1A1A1A">Edit the original, in place.</text>
+<text class="sans" x="56" y="160" font-size="19" fill="#6B6964">A paragraph, a table cell and a link change inside the same document. No re-upload, no new link.</text>
+<rect x="56" y="196" width="680" height="368" rx="10" fill="#FFFFFF" stroke="#DEDBD2"/>
+<text class="sans" x="80" y="224" font-size="16" font-weight="600" fill="#1A1A1A">Launch plan</text>
+<circle class="ring ring0 fb" cx="598" cy="218" r="12" fill="none" stroke="#B5400F" stroke-width="1.5" opacity="0"/>
+<circle cx="598" cy="218" r="12" fill="#DCE7F7" stroke="#FFFFFF" stroke-width="2"/>
+<text class="sans" x="598" y="222.5" font-size="12" font-weight="600" fill="#1A1A1A" text-anchor="middle">A</text>
+<circle class="ring ring1 fb" cx="626" cy="218" r="12" fill="none" stroke="#B5400F" stroke-width="1.5" opacity="0"/>
+<circle cx="626" cy="218" r="12" fill="#E3EEDF" stroke="#FFFFFF" stroke-width="2"/>
+<text class="sans" x="626" y="222.5" font-size="12" font-weight="600" fill="#1A1A1A" text-anchor="middle">M</text>
+<text class="mono rev rev41" x="712" y="223" font-size="14" fill="#6B6964" text-anchor="end">rev 41</text>
+<text class="mono rev rev42" x="712" y="223" font-size="14" fill="#6B6964" text-anchor="end">rev 42</text>
+<text class="mono rev rev43" x="712" y="223" font-size="14" fill="#6B6964" text-anchor="end">rev 43</text>
+<text class="mono rev rev44" x="712" y="223" font-size="14" fill="#6B6964" text-anchor="end">rev 44</text>
+<line x1="56" y1="240.5" x2="736" y2="240.5" stroke="#DEDBD2"/>
+<text class="serif" x="84" y="286" font-size="26" fill="#1A1A1A">Launch notes</text>
+<rect class="hl hl1 fb" x="249.0" y="308" width="68.0" height="24" rx="3" fill="#F6DCCD"/>
+<text class="sans" x="84" y="326" font-size="18" fill="#1A1A1A" textLength="167.0" lengthAdjust="spacing" xml:space="preserve">Public beta opens in </text>
+<text class="sans old1" x="251.0" y="326" font-size="18" fill="#1A1A1A" textLength="64.0" lengthAdjust="spacing">October</text>
+<text class="sans new1 fb" x="251.0" y="326" font-size="18" fill="#1A1A1A" textLength="87.7" lengthAdjust="spacing">September</text>
+<text class="sans" x="84" y="358" font-size="18" fill="#3A3936">Owners confirm the budget below by Friday.</text>
+<rect x="84" y="380" width="628" height="30" fill="#F3F2EE"/>
+<rect class="hl hl2 fb" x="667.2" y="413" width="36.8" height="24" rx="3" fill="#F6DCCD"/>
+<line x1="84" y1="380.5" x2="712" y2="380.5" stroke="#DEDBD2"/>
+<line x1="84" y1="410.5" x2="712" y2="410.5" stroke="#DEDBD2"/>
+<line x1="84" y1="440.5" x2="712" y2="440.5" stroke="#DEDBD2"/>
+<line x1="84" y1="470.5" x2="712" y2="470.5" stroke="#DEDBD2"/>
+<line x1="84.5" y1="380" x2="84.5" y2="470" stroke="#DEDBD2"/>
+<line x1="360.5" y1="380" x2="360.5" y2="470" stroke="#DEDBD2"/>
+<line x1="540.5" y1="380" x2="540.5" y2="470" stroke="#DEDBD2"/>
+<line x1="712.5" y1="380" x2="712.5" y2="470" stroke="#DEDBD2"/>
+<text class="sans" x="96" y="400" font-size="12" font-weight="600" letter-spacing="1" fill="#6B6964" text-anchor="start">ITEM</text>
+<text class="sans" x="372" y="400" font-size="12" font-weight="600" letter-spacing="1" fill="#6B6964" text-anchor="start">OWNER</text>
+<text class="sans" x="700" y="400" font-size="12" font-weight="600" letter-spacing="1" fill="#6B6964" text-anchor="end">BUDGET</text>
+<text class="sans" x="96" y="430" font-size="16" fill="#1A1A1A">Cloud spend</text>
+<text class="sans" x="372" y="430" font-size="16" fill="#1A1A1A">Infra</text>
+<text class="mono old2" x="700" y="430" font-size="16" fill="#1A1A1A" text-anchor="end" textLength="28.8" lengthAdjust="spacing">40k</text>
+<text class="mono new2 fb" x="671.2" y="430" font-size="16" fill="#1A1A1A" textLength="28.8" lengthAdjust="spacing">42k</text>
+<text class="sans" x="96" y="460" font-size="16" fill="#1A1A1A">Design</text>
+<text class="sans" x="372" y="460" font-size="16" fill="#1A1A1A">Brand</text>
+<text class="mono" x="700" y="460" font-size="16" fill="#1A1A1A" text-anchor="end">18k</text>
+<rect class="hl hl3 fb" x="133.0" y="488" width="108.8" height="24" rx="3" fill="#F6DCCD"/>
+<text class="sans" x="84" y="506" font-size="18" fill="#1A1A1A" textLength="51.0" lengthAdjust="spacing" xml:space="preserve">Spec: </text>
+<g class="old3"><text class="sans" x="135.0" y="506" font-size="18" fill="#1F4FB8" textLength="104.8" lengthAdjust="spacing">draft-spec-v2</text><line x1="135.0" y1="509.5" x2="239.8" y2="509.5" stroke="#1F4FB8"/></g>
+<g class="new3 fb"><text class="sans" x="135.0" y="506" font-size="18" fill="#1F4FB8" textLength="77.0" lengthAdjust="spacing">final-spec</text><line x1="135.0" y1="509.5" x2="212.0" y2="509.5" stroke="#1F4FB8"/></g>
+<line x1="56" y1="526.5" x2="736" y2="526.5" stroke="#DEDBD2"/>
+<text class="mono" x="80" y="550" font-size="13" fill="#6B6964">docs.google.com/document/d/1x9F...kQ/edit</text>
+<text class="sans" x="712" y="550" font-size="13" fill="#6B6964" text-anchor="end">same file, same URL</text>
+<g class="caret"><g class="blink"><rect x="0" y="-17" width="2" height="22" fill="#B5400F"/></g><g class="flag"><rect x="0" y="-35" width="54" height="18" rx="2" fill="#B5400F"/><text class="mono" x="7" y="-21.5" font-size="12" fill="#FFFFFF">agent</text></g></g>
+<rect x="760" y="196" width="384" height="368" rx="10" fill="#17181A"/>
+<text class="mono" x="784" y="226" font-size="13" letter-spacing="1.2" fill="#8D8B85">REQUESTS</text>
+<text class="mono" x="1120" y="226" font-size="13" fill="#8D8B85" text-anchor="end">documents.batchUpdate</text>
+<line x1="760" y1="240.5" x2="1144" y2="240.5" stroke="#2A2B2E"/>
+<g class="row row0 fb"><text class="mono" x="784" y="272" font-size="13" fill="#8D8B85">01</text><text class="mono" x="814" y="272" font-size="14" fill="#E8E6E1">deleteContentRange</text><text class="mono" x="1120" y="272" font-size="14" fill="#C9C6BF" text-anchor="end">[35, 42)</text></g>
+<g class="row row1 fb"><text class="mono" x="784" y="302" font-size="13" fill="#8D8B85">02</text><text class="mono" x="814" y="302" font-size="14" fill="#E8E6E1">insertText</text><text class="mono" x="1120" y="302" font-size="14" fill="#C9C6BF" text-anchor="end">@35 &quot;September&quot;</text></g>
+<g class="row row2 fb"><text class="mono" x="784" y="332" font-size="13" fill="#8D8B85">03</text><text class="mono" x="814" y="332" font-size="14" fill="#E8E6E1">deleteContentRange</text><text class="mono" x="1120" y="332" font-size="14" fill="#C9C6BF" text-anchor="end">[142, 145)</text></g>
+<g class="row row3 fb"><text class="mono" x="784" y="362" font-size="13" fill="#8D8B85">04</text><text class="mono" x="814" y="362" font-size="14" fill="#E8E6E1">insertText</text><text class="mono" x="1120" y="362" font-size="14" fill="#C9C6BF" text-anchor="end">@142 &quot;42k&quot;</text></g>
+<g class="row row4 fb"><text class="mono" x="784" y="392" font-size="13" fill="#8D8B85">05</text><text class="mono" x="814" y="392" font-size="14" fill="#E8E6E1">deleteContentRange</text><text class="mono" x="1120" y="392" font-size="14" fill="#C9C6BF" text-anchor="end">[181, 194)</text></g>
+<g class="row row5 fb"><text class="mono" x="784" y="422" font-size="13" fill="#8D8B85">06</text><text class="mono" x="814" y="422" font-size="14" fill="#E8E6E1">insertText</text><text class="mono" x="1120" y="422" font-size="14" fill="#C9C6BF" text-anchor="end">@181 &quot;final-spec&quot;</text></g>
+<g class="row row6 fb"><text class="mono" x="784" y="452" font-size="13" fill="#8D8B85">07</text><text class="mono" x="814" y="452" font-size="14" fill="#E8E6E1">updateTextStyle</text><text class="mono" x="1120" y="452" font-size="14" fill="#C9C6BF" text-anchor="end">link.url</text></g>
+<g class="foot"><line x1="760" y1="486.5" x2="1144" y2="486.5" stroke="#2A2B2E"/><text class="mono" x="784" y="516" font-size="14" fill="#8FCB9B">200 OK  documentId unchanged</text><text class="sans" x="784" y="543" font-size="14" fill="#8D8B85">Collaborators see each edit as it lands.</text></g>
+</svg>
