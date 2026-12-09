@@ -4,33 +4,62 @@ on:
   push:
     tags:
       - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing tag to (re)build and attach assets to, for example v0.1.0'
+        required: true
+        type: string
+      rebuild:
+        description: 'Which builds to run'
+        required: true
+        default: macos
+        type: choice
+        options:
+          - macos
+          - all
 
 permissions:
   contents: read
+
+env:
+  TAG: ${{ inputs.tag || github.ref_name }}
+
+concurrency:
+  group: release-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
 
 jobs:
   create-release:
     name: Create draft release
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: write
     steps:
-      - name: Create draft GitHub release
+      - name: Validate tag and create draft release if missing
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          if ! gh release view "${GITHUB_REF_NAME}" >/dev/null 2>&1; then
-            gh release create "${GITHUB_REF_NAME}" \
-              --draft \
-              --title "${GITHUB_REF_NAME}" \
-              --generate-notes
+          case "$TAG" in
+            v[0-9]*) ;;
+            *) echo "Tag must look like vX.Y.Z, got: $TAG" >&2; exit 1 ;;
+          esac
+          if ! gh api "repos/${GH_REPO}/git/ref/tags/${TAG}" >/dev/null 2>&1; then
+            echo "Tag ${TAG} does not exist in ${GH_REPO}" >&2
+            exit 1
+          fi
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --draft --title "$TAG" --generate-notes --verify-tag
           fi
 
   build:
     name: Build (${{ matrix.target }})
     needs: create-release
+    if: ${{ github.event_name == 'push' || inputs.rebuild == 'all' }}
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
     permissions:
       contents: write
     strategy:
@@ -47,16 +76,6 @@ jobs:
             archive_ext: tar.gz
             bin_name: gworkspace-mcp
             use_musl: true
-          - target: x86_64-apple-darwin
-            os: macos-latest
-            archive_ext: tar.gz
-            bin_name: gworkspace-mcp
-            use_musl: false
-          - target: aarch64-apple-darwin
-            os: macos-latest
-            archive_ext: tar.gz
-            bin_name: gworkspace-mcp
-            use_musl: false
           - target: x86_64-pc-windows-msvc
             os: windows-latest
             archive_ext: zip
@@ -65,6 +84,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ env.TAG }}
 
       - name: Setup Rust toolchain
         uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca
@@ -92,7 +113,7 @@ jobs:
         if: matrix.archive_ext == 'tar.gz'
         shell: bash
         run: |
-          VERSION="${GITHUB_REF_NAME#v}"
+          VERSION="${TAG#v}"
           mkdir -p stage dist
           cp "target/${{ matrix.target }}/release/${{ matrix.bin_name }}" stage/
           cp LICENSE LICENSE-UPSTREAM NOTICE README.md stage/
@@ -103,7 +124,7 @@ jobs:
         if: matrix.archive_ext == 'zip'
         shell: pwsh
         run: |
-          $version = $env:GITHUB_REF_NAME.TrimStart('v')
+          $version = $env:TAG.TrimStart('v')
           $target = "${{ matrix.target }}"
           New-Item -ItemType Directory -Force -Path stage, dist | Out-Null
           Copy-Item "target/$target/release/${{ matrix.bin_name }}" stage/
@@ -111,14 +132,14 @@ jobs:
           $archive = "dist/gworkspace-mcp-$version-$target.zip"
           Compress-Archive -Path stage/* -DestinationPath $archive -Force
 
-      - name: Upload archive to draft release
+      - name: Upload archive to release
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
           for attempt in 1 2 3; do
-            if gh release upload "${GITHUB_REF_NAME}" dist/gworkspace-mcp-* --clobber; then
+            if gh release upload "$TAG" dist/gworkspace-mcp-* --clobber; then
               exit 0
             fi
             echo "Upload attempt ${attempt} failed; retrying in 5s..."
@@ -126,10 +147,117 @@ jobs:
           done
           exit 1
 
+  build-macos:
+    name: Build (macOS x86_64 and aarch64, cross-compiled on Linux)
+    needs: create-release
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ env.TAG }}
+
+      - name: Setup Rust toolchain
+        uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca
+        with:
+          toolchain: stable
+          targets: x86_64-apple-darwin,aarch64-apple-darwin
+
+      - name: Rust cache
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
+        with:
+          key: apple-darwin-zigbuild
+
+      - name: Install cargo-zigbuild and zig
+        env:
+          CARGO_ZIGBUILD_VERSION: 0.24.1
+          ZIG_VERSION: 0.15.2
+          ZIG_SHA256: 02aa270f183da276e5b5920b1dac44a63f1a49e55050ebde3aecc9eb82f93239
+        run: |
+          cargo install --locked cargo-zigbuild --version "$CARGO_ZIGBUILD_VERSION"
+          curl -fsSL "https://ziglang.org/download/${ZIG_VERSION}/zig-x86_64-linux-${ZIG_VERSION}.tar.xz" -o "$RUNNER_TEMP/zig.tar.xz"
+          echo "${ZIG_SHA256}  ${RUNNER_TEMP}/zig.tar.xz" | sha256sum -c -
+          tar -C "$RUNNER_TEMP" -xJf "$RUNNER_TEMP/zig.tar.xz"
+          ZIG_DIR="${RUNNER_TEMP}/zig-x86_64-linux-${ZIG_VERSION}"
+          echo "$ZIG_DIR" >> "$GITHUB_PATH"
+          cargo zigbuild --version
+          "${ZIG_DIR}/zig" version
+
+      - name: Build and package
+        run: |
+          ulimit -n 8192 || true
+          VERSION="${TAG#v}"
+          mkdir -p dist
+          for target in x86_64-apple-darwin aarch64-apple-darwin; do
+            cargo zigbuild --release --locked --target "$target"
+            bin="target/${target}/release/gworkspace-mcp"
+            info=$(file "$bin")
+            echo "$info"
+            case "$target" in
+              x86_64-*) echo "$info" | grep -q 'Mach-O 64-bit.*x86_64' ;;
+              aarch64-*) echo "$info" | grep -q 'Mach-O 64-bit.*arm64' ;;
+            esac
+            rm -rf stage && mkdir stage
+            cp "$bin" stage/
+            cp LICENSE LICENSE-UPSTREAM NOTICE README.md stage/
+            tar -C stage -czf "dist/gworkspace-mcp-${VERSION}-${target}.tar.gz" \
+              gworkspace-mcp LICENSE LICENSE-UPSTREAM NOTICE README.md
+          done
+          ls -la dist
+
+      - name: Upload archives to release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          for attempt in 1 2 3; do
+            if gh release upload "$TAG" dist/gworkspace-mcp-* --clobber; then
+              exit 0
+            fi
+            echo "Upload attempt ${attempt} failed; retrying in 5s..."
+            sleep 5
+          done
+          exit 1
+
+  verify-macos:
+    name: Smoke test macOS archives (non-blocking)
+    needs: build-macos
+    runs-on: macos-latest
+    timeout-minutes: 20
+    continue-on-error: true
+    permissions:
+      contents: write
+    steps:
+      - name: Download, inspect and run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          VERSION="${TAG#v}"
+          mkdir -p dl && cd dl
+          gh release download "$TAG" --pattern '*-apple-darwin.tar.gz' --clobber
+          for target in aarch64-apple-darwin x86_64-apple-darwin; do
+            mkdir -p "$target"
+            tar -xzf "gworkspace-mcp-${VERSION}-${target}.tar.gz" -C "$target"
+            file "$target/gworkspace-mcp"
+            codesign -dv "$target/gworkspace-mcp" || echo "No code signature on ${target}"
+          done
+          ./aarch64-apple-darwin/gworkspace-mcp --version
+          if arch -x86_64 /usr/bin/true 2>/dev/null; then
+            arch -x86_64 ./x86_64-apple-darwin/gworkspace-mcp --version
+          else
+            echo "Rosetta is not available on this runner; skipping the x86_64 run."
+          fi
+
   finalize:
     name: Generate checksums and publish release
-    needs: build
+    needs: [create-release, build, build-macos]
+    if: ${{ always() && needs.create-release.result == 'success' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       contents: write
     steps:
@@ -139,28 +267,50 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           mkdir -p dist
-          gh release download "${GITHUB_REF_NAME}" \
+          gh release download "$TAG" \
             --pattern '*.tar.gz' \
             --pattern '*.zip' \
             --dir dist \
             --clobber
 
-      - name: Generate SHA256SUMS
+      - name: Generate SHA256SUMS for the archives present
+        id: sums
         run: |
+          VERSION="${TAG#v}"
           cd dist
-          count=$(ls -1 gworkspace-mcp-*.tar.gz gworkspace-mcp-*.zip 2>/dev/null | wc -l)
-          if [ "$count" -ne 5 ]; then
-            echo "Expected 5 release archives, found ${count}" >&2
-            ls -la
+          shopt -s nullglob
+          files=(gworkspace-mcp-*.tar.gz gworkspace-mcp-*.zip)
+          if [ "${#files[@]}" -eq 0 ]; then
+            echo "No release archives found for ${TAG}" >&2
             exit 1
           fi
-          LC_ALL=C sha256sum gworkspace-mcp-*.tar.gz gworkspace-mcp-*.zip > SHA256SUMS
+          LC_ALL=C sha256sum "${files[@]}" > SHA256SUMS
           cat SHA256SUMS
+          missing=""
+          for suffix in \
+            x86_64-unknown-linux-musl.tar.gz \
+            aarch64-unknown-linux-musl.tar.gz \
+            x86_64-apple-darwin.tar.gz \
+            aarch64-apple-darwin.tar.gz \
+            x86_64-pc-windows-msvc.zip; do
+            if [ ! -f "gworkspace-mcp-${VERSION}-${suffix}" ]; then
+              missing="${missing} ${suffix}"
+            fi
+          done
+          echo "missing=${missing# }" >> "$GITHUB_OUTPUT"
 
-      - name: Upload SHA256SUMS and publish release
+      - name: Upload SHA256SUMS and publish when complete
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
+          MISSING: ${{ steps.sums.outputs.missing }}
         run: |
-          gh release upload "${GITHUB_REF_NAME}" dist/SHA256SUMS --clobber
-          gh release edit "${GITHUB_REF_NAME}" --draft=false
+          gh release upload "$TAG" dist/SHA256SUMS --clobber
+          if [ -z "$MISSING" ]; then
+            gh release edit "$TAG" --draft=false
+            echo "Published ${TAG} with all five archives." >> "$GITHUB_STEP_SUMMARY"
+          else
+            msg="Release ${TAG} was not published by this run. Missing archives: ${MISSING}. SHA256SUMS covers only the archives present. Re-run with: gh workflow run release.yml -f tag=${TAG} -f rebuild=macos (or rebuild=all), or publish manually."
+            echo "::warning::${msg}"
+            echo "${msg}" >> "$GITHUB_STEP_SUMMARY"
+          fi

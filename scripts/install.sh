@@ -84,7 +84,12 @@ if [ -n "$VERSION" ]; then
   tag="v${version}"
 else
   api_url="https://api.github.com/repos/${REPO}/releases/latest"
-  release_json=$(fetch_stdout "$api_url")
+  if ! release_json=$(fetch_stdout "$api_url"); then
+    printf 'Error: could not query the latest release from %s\n' "$api_url" >&2
+    printf 'There may be no published release yet, or the GitHub API rate limit was hit.\n' >&2
+    printf 'Set VERSION=<x.y.z> or see https://github.com/%s/releases\n' "$REPO" >&2
+    exit 1
+  fi
   tag=$(printf '%s' "$release_json" | tr '\n' ' ' | sed -n 's/.*"tag_name"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p')
   if [ -z "$tag" ]; then
     printf 'Error: could not determine latest release tag from %s\n' "$api_url" >&2
@@ -102,9 +107,25 @@ trap cleanup EXIT HUP INT TERM
 archive="${BIN_NAME}-${version}-${target}.tar.gz"
 base_url="https://github.com/${REPO}/releases/download/${tag}"
 
+release_page="https://github.com/${REPO}/releases/tag/${tag}"
+
 printf 'Downloading %s (%s)...\n' "$archive" "$tag"
-fetch_file "${base_url}/${archive}" "${tmp_dir}/${archive}"
-fetch_file "${base_url}/SHA256SUMS" "${tmp_dir}/SHA256SUMS"
+if ! fetch_file "${base_url}/${archive}" "${tmp_dir}/${archive}"; then
+  printf '\nError: release %s has no prebuilt archive for this platform (%s), or it could not be downloaded.\n' "$tag" "$target" >&2
+  printf '  Expected file: %s\n' "$archive" >&2
+  printf '  Release page:  %s\n\n' "$release_page" >&2
+  printf 'Alternatives:\n' >&2
+  printf '  - Build and install from source (requires Rust from https://rustup.rs):\n' >&2
+  printf '      cargo install --git https://github.com/%s --tag %s --locked gworkspace-mcp\n' "$REPO" "$tag" >&2
+  printf '  - Install a different release that includes your platform:\n' >&2
+  printf '      curl -fsSL https://raw.githubusercontent.com/%s/main/scripts/install.sh | VERSION=<x.y.z> sh\n' "$REPO" >&2
+  exit 1
+fi
+if ! fetch_file "${base_url}/SHA256SUMS" "${tmp_dir}/SHA256SUMS"; then
+  printf '\nError: release %s has no SHA256SUMS file; refusing to install an unverified binary.\n' "$tag" >&2
+  printf '  Release page: %s\n' "$release_page" >&2
+  exit 1
+fi
 
 expected=$(awk -v f="$archive" '
   {
@@ -151,7 +172,7 @@ case ":${PATH:-}:" in
 esac
 
 printf '\nNext steps:\n'
-printf '  1. Create a Desktop OAuth client in Google Cloud (see docs/SETUP-GOOGLE.md).\n'
+printf '  1. Create a Desktop OAuth client in Google Cloud: https://github.com/%s/blob/main/docs/SETUP-GOOGLE.md\n' "$REPO"
 printf '  2. Set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET (or save credentials.json in your config dir).\n'
 printf '  3. Authorize your account:\n'
 printf '       %s auth\n' "$BIN_NAME"

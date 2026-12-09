@@ -37,7 +37,7 @@ It is a Rust rewrite of the npm package [`@a-bonus/google-docs-mcp`](https://www
 
 ## Quickstart
 
-You need an OAuth client of type **Desktop app** in your own Google Cloud project. [docs/SETUP-GOOGLE.md](docs/SETUP-GOOGLE.md) walks through it in about ten minutes.
+You need an OAuth client of type **Desktop app** in your own Google Cloud project. [docs/SETUP-GOOGLE.md](docs/SETUP-GOOGLE.md) walks through it step by step, from creating the project to a first test call, and assumes no prior Google Cloud experience (about 15 minutes).
 
 **1. Install the binary**
 
@@ -53,7 +53,7 @@ Windows (PowerShell):
 irm https://raw.githubusercontent.com/Wagustin/gworkspace-mcp/main/scripts/install.ps1 | iex
 ```
 
-Prebuilt binaries cover Linux and macOS on x86_64 and aarch64, and Windows on x86_64. Manual downloads, checksums and building from source are in [docs/INSTALL.md](docs/INSTALL.md).
+Prebuilt binaries for Linux (x86_64, aarch64), macOS (Intel, Apple Silicon) and Windows (x86_64) are attached to each release; the release page lists what each one contains. macOS binaries are not notarized by Apple. If your platform has no archive, the install script says so and prints the `cargo install --git` command to build from source. Manual downloads, checksums, Gatekeeper notes and building from source are in [docs/INSTALL.md](docs/INSTALL.md).
 
 **2. Authorize your Google account**
 
@@ -143,7 +143,7 @@ The threat model, the scopes and what each guard covers are in [docs/SECURITY-MO
 | Document | Contents |
 |---|---|
 | [docs/INSTALL.md](docs/INSTALL.md) | Install scripts, manual downloads, building from source |
-| [docs/SETUP-GOOGLE.md](docs/SETUP-GOOGLE.md) | Google Cloud project, OAuth client, authorization, multiple accounts |
+| [docs/SETUP-GOOGLE.md](docs/SETUP-GOOGLE.md) | Step-by-step Google Cloud setup: project, APIs, consent screen, Desktop OAuth client, authorization, remote machines, troubleshooting |
 | [docs/CLIENTS.md](docs/CLIENTS.md) | Configuration for MCP clients |
 | [docs/TOOLS.md](docs/TOOLS.md) | All 131 tools by service |
 | [docs/DIFFERENCES.md](docs/DIFFERENCES.md) | Intentional differences from the original package |

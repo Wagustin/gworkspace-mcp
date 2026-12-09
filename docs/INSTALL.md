@@ -10,6 +10,8 @@
 | macOS | Apple Silicon (arm64) | `gworkspace-mcp-<version>-aarch64-apple-darwin.tar.gz` |
 | Windows | x86_64 | `gworkspace-mcp-<version>-x86_64-pc-windows-msvc.zip` |
 
+Each release page lists the archives that release actually contains, and `SHA256SUMS` covers exactly those files. The macOS archives are cross-compiled on Linux with [cargo-zigbuild](https://github.com/rust-cross/cargo-zigbuild); they carry an ad-hoc code signature but are not signed with an Apple Developer ID or notarized (see [macOS: Gatekeeper](#macos-gatekeeper)). If a release has no archive for your platform, the install script stops, says so, and prints the command to build from source.
+
 ## Install scripts
 
 Both scripts download the release archive and `SHA256SUMS`, verify the SHA-256 checksum before installing, and place the binary in a user-owned directory without elevating privileges.
@@ -64,6 +66,8 @@ mkdir -p ~/.local/bin
 install -m 755 gworkspace-mcp ~/.local/bin/gworkspace-mcp
 ```
 
+See [macOS: Gatekeeper](#macos-gatekeeper) if macOS blocks the extracted binary.
+
 ### Windows (PowerShell)
 
 Compute the archive hash and compare it to the matching line in `SHA256SUMS`:
@@ -81,9 +85,30 @@ After the hashes match, extract `gworkspace-mcp.exe` into `%LOCALAPPDATA%\Progra
 gworkspace-mcp --version
 ```
 
+## macOS: Gatekeeper
+
+The binary is not notarized by Apple. Whether macOS complains depends on how the file reached your Mac:
+
+- **Install script or `curl`:** files downloaded by `curl` do not get the `com.apple.quarantine` attribute, so Gatekeeper does not check them and the binary runs directly.
+- **Downloaded with a browser:** the archive, and the files extracted from it, get the quarantine attribute. The first run shows a warning that Apple could not verify the app (the exact wording varies by macOS version). Remove the attribute from the installed binary:
+
+  ```bash
+  xattr -d com.apple.quarantine ~/.local/bin/gworkspace-mcp
+  ```
+
+  Alternatively, open **System Settings > Privacy & Security** and choose **Open Anyway** (or similar) for `gworkspace-mcp` after the first blocked attempt.
+
+If you prefer not to run a prebuilt binary, build from source; a binary compiled on your own Mac is not quarantined.
+
 ## Build from source
 
-Requires the Rust stable toolchain (`cargo` and `rustc`):
+Requires the Rust stable toolchain (`cargo` and `rustc`). The shortest path, without cloning, installs a tagged release into `~/.cargo/bin`:
+
+```bash
+cargo install --git https://github.com/Wagustin/gworkspace-mcp --tag v<version> --locked gworkspace-mcp
+```
+
+Use this when the release has no prebuilt archive for your platform. To build a local checkout instead:
 
 ```bash
 git clone https://github.com/Wagustin/gworkspace-mcp.git
@@ -119,4 +144,4 @@ Named profiles (`gworkspace-mcp auth --profile <name>`) store their files in a `
 
 ## Next steps
 
-Follow [SETUP-GOOGLE.md](SETUP-GOOGLE.md) to create a Desktop OAuth client and authorize your account with `gworkspace-mcp auth`, then add the server to your MCP client using [CLIENTS.md](CLIENTS.md).
+Follow [SETUP-GOOGLE.md](SETUP-GOOGLE.md) to create a Desktop OAuth client and authorize your account with `gworkspace-mcp auth`, then add the server to your MCP client using [CLIENTS.md](CLIENTS.md). The Google setup guide assumes no prior Google Cloud experience.
