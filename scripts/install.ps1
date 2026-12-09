@@ -32,18 +32,44 @@ if (-not [string]::IsNullOrWhiteSpace($Version)) {
     $cleanVersion = $Version.TrimStart('v')
     $tag = "v$cleanVersion"
 } else {
-    $apiUrl = "https://api.github.com/repos/$Repo/releases/latest"
+    $latestUrl = "https://github.com/$Repo/releases/latest"
     $headers = @{
-        'Accept'     = 'application/vnd.github+json'
         'User-Agent' = 'gworkspace-mcp-installer'
     }
-    $response = Invoke-WebRequest -Uri $apiUrl -Headers $headers -UseBasicParsing
-    $release = $response.Content | ConvertFrom-Json
-    $tag = $release.tag_name
-    if ([string]::IsNullOrWhiteSpace($tag)) {
-        throw "Could not determine latest release tag from $apiUrl"
+    $iwrError = @()
+    $response = Invoke-WebRequest -Uri $latestUrl -Method Head -Headers $headers -MaximumRedirection 0 -UseBasicParsing -ErrorAction SilentlyContinue -ErrorVariable iwrError
+    $location = $null
+    if ($null -ne $response -and $null -ne $response.Headers) {
+        if ($response.Headers -is [System.Collections.IDictionary]) {
+            if ($response.Headers.Contains('Location')) {
+                $location = @($response.Headers['Location'])[0]
+            }
+        } elseif ($null -ne $response.Headers.PSObject.Properties['Location'] -and $null -ne $response.Headers.Location) {
+            $location = $response.Headers.Location.ToString()
+        }
     }
-    $cleanVersion = $tag.TrimStart('v')
+    if ([string]::IsNullOrWhiteSpace($location) -and $iwrError.Count -gt 0) {
+        $errEx = $iwrError[0].Exception
+        if ($null -ne $errEx -and $null -ne $errEx.PSObject.Properties['Response'] -and $null -ne $errEx.Response) {
+            $errHeaders = $errEx.Response.Headers
+            if ($null -ne $errHeaders) {
+                if ($null -ne $errHeaders.PSObject.Properties['Location'] -and $null -ne $errHeaders.Location) {
+                    $location = $errHeaders.Location.ToString()
+                } elseif ($errHeaders -is [System.Collections.Specialized.NameValueCollection]) {
+                    $location = $errHeaders['Location']
+                }
+            }
+        }
+    }
+    $tag = $null
+    if (-not [string]::IsNullOrWhiteSpace($location) -and $location -match '.*/tag/([^/?#]+)') {
+        $tag = $Matches[1]
+    }
+    $cleanVersion = if ($null -ne $tag) { $tag.TrimStart('v') } else { $null }
+    if ([string]::IsNullOrWhiteSpace($cleanVersion)) {
+        throw "Could not determine latest release tag from $latestUrl"
+    }
+    $tag = "v$cleanVersion"
 }
 
 $archive = "gworkspace-mcp-$cleanVersion-$target.zip"

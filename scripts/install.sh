@@ -6,11 +6,11 @@ INSTALL_DIR="${INSTALL_DIR:-$HOME/.local/bin}"
 VERSION="${VERSION:-}"
 BIN_NAME="gworkspace-mcp"
 
-fetch_stdout() {
+fetch_headers() {
   if command -v curl >/dev/null 2>&1; then
-    curl -fsSL -H "Accept: application/vnd.github+json" "$1"
+    curl -sI "$1"
   elif command -v wget >/dev/null 2>&1; then
-    wget -qO- --header="Accept: application/vnd.github+json" "$1"
+    wget -S --spider --max-redirect=0 "$1" 2>&1 || true
   else
     printf 'Error: curl or wget is required to download files.\n' >&2
     exit 1
@@ -83,19 +83,31 @@ if [ -n "$VERSION" ]; then
   version="${VERSION#v}"
   tag="v${version}"
 else
-  api_url="https://api.github.com/repos/${REPO}/releases/latest"
-  if ! release_json=$(fetch_stdout "$api_url"); then
-    printf 'Error: could not query the latest release from %s\n' "$api_url" >&2
-    printf 'There may be no published release yet, or the GitHub API rate limit was hit.\n' >&2
+  latest_url="https://github.com/${REPO}/releases/latest"
+  if ! headers=$(fetch_headers "$latest_url"); then
+    printf 'Error: could not query the latest release from %s\n' "$latest_url" >&2
+    printf 'There may be no published release yet.\n' >&2
     printf 'Set VERSION=<x.y.z> or see https://github.com/%s/releases\n' "$REPO" >&2
     exit 1
   fi
-  tag=$(printf '%s' "$release_json" | tr '\n' ' ' | sed -n 's/.*"tag_name"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p')
-  if [ -z "$tag" ]; then
-    printf 'Error: could not determine latest release tag from %s\n' "$api_url" >&2
+  location=$(printf '%s\n' "$headers" | tr -d '\r' | sed -n 's/^[[:space:]]*[Ll][Oo][Cc][Aa][Tt][Ii][Oo][Nn]:[[:space:]]*\([^[:space:]]*\).*/\1/p' | head -n 1)
+  case "$location" in
+    */tag/*)
+      tag="${location##*/tag/}"
+      tag="${tag%%[?#]*}"
+      ;;
+    *)
+      tag=""
+      ;;
+  esac
+  version="${tag#v}"
+  if [ -z "$version" ]; then
+    printf 'Error: could not determine latest release tag from %s\n' "$latest_url" >&2
+    printf 'There may be no published release yet.\n' >&2
+    printf 'Set VERSION=<x.y.z> or see https://github.com/%s/releases\n' "$REPO" >&2
     exit 1
   fi
-  version="${tag#v}"
+  tag="v${version}"
 fi
 
 tmp_dir=$(mktemp -d)
