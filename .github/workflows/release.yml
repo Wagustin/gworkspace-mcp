@@ -48,12 +48,12 @@ jobs:
             bin_name: gworkspace-mcp
             use_musl: true
           - target: x86_64-apple-darwin
-            os: macos-14
+            os: macos-latest
             archive_ext: tar.gz
             bin_name: gworkspace-mcp
             use_musl: false
           - target: aarch64-apple-darwin
-            os: macos-14
+            os: macos-latest
             archive_ext: tar.gz
             bin_name: gworkspace-mcp
             use_musl: false
