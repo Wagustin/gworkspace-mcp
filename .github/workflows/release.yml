@@ -183,7 +183,6 @@ jobs:
           tar -C "$RUNNER_TEMP" -xJf "$RUNNER_TEMP/zig.tar.xz"
           ZIG_DIR="${RUNNER_TEMP}/zig-x86_64-linux-${ZIG_VERSION}"
           echo "$ZIG_DIR" >> "$GITHUB_PATH"
-          cargo zigbuild --version
           "${ZIG_DIR}/zig" version
 
       - name: Build and package
