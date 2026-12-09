@@ -48,7 +48,7 @@ jobs:
             bin_name: gworkspace-mcp
             use_musl: true
           - target: x86_64-apple-darwin
-            os: macos-13
+            os: macos-14
             archive_ext: tar.gz
             bin_name: gworkspace-mcp
             use_musl: false
