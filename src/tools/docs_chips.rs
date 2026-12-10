@@ -3,14 +3,16 @@
 //! Differences from original-dist:
 //! - Argument validation (`imageUrl`/`uri` URL format, `email` format, `index >= 1`, `width`/`height >= 1`,
 //!   `date` timestamp parsing, and `APPS_SCRIPT_DEPLOYMENT_ID` resource ID check) runs before any Google API call.
-//! - Local image upload validates file existence, regular-file type (with `O_NOFOLLOW` on Unix), and working-directory
-//!   containment before calling Drive APIs, and sends multipart uploads to `/upload/drive/v3/files` derived from `Endpoints::drive`.
+//! - Local image upload validates image file extensions (`.jpg`, `.jpeg`, `.png`, `.gif`, `.bmp`, `.webp`, `.svg`),
+//!   file existence, regular-file type (with `O_NOFOLLOW` on Unix), working-directory containment (refusing
+//!   roots containing `$HOME` and hidden/unsafe path segments via `guards.rs`), and the 50 MiB size cap before
+//!   calling Drive APIs, and sends multipart uploads to `/upload/drive/v3/files` derived from `Endpoints::drive`.
 //! - Multi-step `insertImage` failures (Drive upload, public permission, `webContentLink` lookup, Docs `batchUpdate`,
 //!   or Apps Script marker + execution) report which steps were already applied to Google Drive / Google Docs.
 //! - `insertDateChip` parses ISO 8601 dates/timestamps deterministically: a date-only value resolves to UTC midnight,
 //!   and a value that includes a time requires an explicit `Z` or `±HH:MM` designator.
 
-use std::fs::{self, OpenOptions};
+use std::fs::OpenOptions;
 use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
@@ -25,10 +27,12 @@ use crate::auth::Ctx;
 use crate::docs_batch;
 use crate::error::{Error, Result};
 use crate::google::{extract_api_error_message, Api, Endpoints, GoogleClient};
+use crate::guards;
 use crate::util;
 
 const UPLOAD_REQUEST_TIMEOUT: Duration = Duration::from_secs(300);
 const SCRIPT_REQUEST_TIMEOUT: Duration = Duration::from_secs(60);
+const MAX_LOCAL_IMAGE_BYTES: usize = 50 * 1024 * 1024;
 
 const SMART_CHIP_BODY_FIELDS: &str = "body(content(paragraph(elements(startIndex,endIndex,dateElement(dateId,dateElementProperties),richLink(richLinkId,richLinkProperties),person(personId,personProperties))),table(tableRows(tableCells(content(paragraph(elements(startIndex,endIndex,dateElement(dateId,dateElementProperties),richLink(richLinkId,richLinkProperties),person(personId,personProperties)))))))))";
 
@@ -185,51 +189,55 @@ fn validate_dimension(field: &str, val: Option<f64>) -> Result<Option<f64>> {
     }
 }
 
-fn image_mime_type(path: &Path) -> &'static str {
+fn image_mime_type(path: &Path) -> Result<&'static str> {
     match path
         .extension()
         .and_then(|s| s.to_str())
         .map(str::to_ascii_lowercase)
         .as_deref()
     {
-        Some("jpg" | "jpeg") => "image/jpeg",
-        Some("png") => "image/png",
-        Some("gif") => "image/gif",
-        Some("bmp") => "image/bmp",
-        Some("webp") => "image/webp",
-        Some("svg") => "image/svg+xml",
-        _ => "application/octet-stream",
+        Some("jpg" | "jpeg") => Ok("image/jpeg"),
+        Some("png") => Ok("image/png"),
+        Some("gif") => Ok("image/gif"),
+        Some("bmp") => Ok("image/bmp"),
+        Some("webp") => Ok("image/webp"),
+        Some("svg") => Ok("image/svg+xml"),
+        _ => Err(Error::User(
+            "Unsupported image file extension. Supported extensions: .jpg, .jpeg, .png, .gif, .bmp, .webp, .svg."
+                .to_string(),
+        )),
     }
 }
 
-fn read_local_image_blocking(raw_path: &str, base_dir: &Path) -> Result<LocalImageFile> {
+fn read_local_image_blocking(
+    raw_path: &str,
+    base_dir: &Path,
+    require_home: bool,
+) -> Result<LocalImageFile> {
+    let home = guards::home_dir_from_env();
+    read_local_image_blocking_with_home(raw_path, base_dir, home.as_deref(), require_home)
+}
+
+fn read_local_image_blocking_with_home(
+    raw_path: &str,
+    base_dir: &Path,
+    home: Option<&Path>,
+    require_home: bool,
+) -> Result<LocalImageFile> {
+    if require_home || home.is_some() {
+        guards::ensure_dir_not_home_with(base_dir, home)?;
+    }
+
     let candidate = Path::new(raw_path);
-    let resolved = if candidate.is_absolute() {
-        candidate.to_path_buf()
-    } else {
-        base_dir.join(candidate)
-    };
+    let _ = image_mime_type(candidate)?;
+    let (real_target, stat) =
+        guards::validate_existing_file_in_root(candidate, base_dir, "Image file")?;
+    let mime_type = image_mime_type(&real_target)?;
 
-    if fs::symlink_metadata(&resolved).is_err() {
-        return Err(Error::User(format!("Image file not found: {raw_path}")));
-    }
-
-    let real_base = fs::canonicalize(base_dir)
-        .map_err(|e| Error::User(format!("Cannot resolve working directory: {e}")))?;
-    let real_target = fs::canonicalize(&resolved)
-        .map_err(|_| Error::User(format!("Image file not found: {raw_path}")))?;
-
-    if !real_target.starts_with(&real_base) || real_target == real_base {
-        return Err(Error::User(
-            "Image file path must be within the working directory.".to_string(),
-        ));
-    }
-
-    let stat = fs::metadata(&real_target)
-        .map_err(|_| Error::User(format!("Image file not found: {raw_path}")))?;
-    if !stat.is_file() {
+    if stat.len() > MAX_LOCAL_IMAGE_BYTES as u64 {
         return Err(Error::User(format!(
-            "Image path \"{raw_path}\" is not a regular file."
+            "Image file \"{raw_path}\" is {} bytes, exceeding the {MAX_LOCAL_IMAGE_BYTES}-byte (50 MiB) limit.",
+            stat.len()
         )));
     }
 
@@ -247,7 +255,7 @@ fn read_local_image_blocking(raw_path: &str, base_dir: &Path) -> Result<LocalIma
         use std::os::unix::fs::OpenOptionsExt;
         opts.custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK);
     }
-    let mut file = opts
+    let file = opts
         .open(&real_target)
         .map_err(|e| Error::User(format!("Failed to open image file \"{raw_path}\": {e}")))?;
 
@@ -267,12 +275,26 @@ fn read_local_image_blocking(raw_path: &str, base_dir: &Path) -> Result<LocalIma
         }
     }
 
-    let mut bytes = Vec::new();
-    file.read_to_end(&mut bytes)?;
+    if opened.len() > MAX_LOCAL_IMAGE_BYTES as u64 {
+        return Err(Error::User(format!(
+            "Image file \"{raw_path}\" is {} bytes, exceeding the {MAX_LOCAL_IMAGE_BYTES}-byte (50 MiB) limit.",
+            opened.len()
+        )));
+    }
+
+    let cap = usize::try_from(opened.len()).unwrap_or(MAX_LOCAL_IMAGE_BYTES);
+    let mut bytes = Vec::with_capacity(cap);
+    file.take((MAX_LOCAL_IMAGE_BYTES as u64).saturating_add(1))
+        .read_to_end(&mut bytes)?;
+    if bytes.len() > MAX_LOCAL_IMAGE_BYTES {
+        return Err(Error::User(format!(
+            "Image file \"{raw_path}\" exceeds the {MAX_LOCAL_IMAGE_BYTES}-byte (50 MiB) limit."
+        )));
+    }
 
     Ok(LocalImageFile {
         file_name,
-        mime_type: image_mime_type(&real_target),
+        mime_type,
         bytes,
     })
 }
@@ -616,20 +638,22 @@ async fn insert_image_inner(
 
     let local_image = if let Some(local_path) = non_empty_opt(parsed.local_image_path.as_deref()) {
         let local_owned = local_path.to_string();
+        let require_home = base_dir_override.is_none();
         let base_dir: PathBuf = match base_dir_override {
             Some(dir) => dir.to_path_buf(),
             None => std::env::current_dir().map_err(|e| {
                 Error::User(format!("Cannot determine current working directory: {e}"))
             })?,
         };
-        let loaded =
-            tokio::task::spawn_blocking(move || read_local_image_blocking(&local_owned, &base_dir))
-                .await
-                .map_err(|e| {
-                    Error::Io(std::io::Error::other(format!(
-                        "Image read task failed: {e}"
-                    )))
-                })??;
+        let loaded = tokio::task::spawn_blocking(move || {
+            read_local_image_blocking(&local_owned, &base_dir, require_home)
+        })
+        .await
+        .map_err(|e| {
+            Error::Io(std::io::Error::other(format!(
+                "Image read task failed: {e}"
+            )))
+        })??;
         Some(loaded)
     } else {
         None
@@ -1266,6 +1290,7 @@ pub async fn list_smart_chips(ctx: &Ctx, args: Value) -> Result<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::fs::{self, File};
     use tempfile::TempDir;
     use wiremock::matchers::{body_json, header, method, path, query_param};
     use wiremock::{Match, Mock, MockServer, Request, ResponseTemplate};
@@ -1683,6 +1708,96 @@ mod tests {
                 .expect_err("invalid input must fail");
             assert!(matches!(err, Error::User(_)));
         }
+    }
+
+    #[tokio::test]
+    async fn insert_image_rejects_non_images_hidden_segments_home_root_and_oversized_files() {
+        let server = MockServer::start().await;
+        Mock::given(method("GET"))
+            .respond_with(ResponseTemplate::new(200))
+            .expect(0)
+            .mount(&server)
+            .await;
+        Mock::given(method("POST"))
+            .respond_with(ResponseTemplate::new(200))
+            .expect(0)
+            .mount(&server)
+            .await;
+
+        let ctx = mock_ctx(&server);
+        let tmp = TempDir::new().expect("tempdir");
+        let workdir = tmp.path().join("work");
+        fs::create_dir_all(&workdir).expect("create workdir");
+
+        fs::write(workdir.join(".env"), b"SECRET=1").unwrap();
+        fs::write(workdir.join(".hidden.png"), b"png").unwrap();
+        fs::create_dir_all(workdir.join(".ssh")).unwrap();
+        fs::write(workdir.join(".ssh").join("id_rsa.png"), b"key").unwrap();
+        fs::write(workdir.join("notes.txt"), b"hello").unwrap();
+        fs::write(workdir.join("noext"), b"hello").unwrap();
+        fs::write(workdir.join("desktop.ini"), b"[.ShellClassInfo]").unwrap();
+
+        let big_path = workdir.join("big.png");
+        let big_file = File::create(&big_path).unwrap();
+        big_file
+            .set_len((MAX_LOCAL_IMAGE_BYTES + 1) as u64)
+            .unwrap();
+
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::symlink;
+            symlink(workdir.join(".env"), workdir.join("alias.png")).unwrap();
+        }
+
+        let mut bad_paths = vec![
+            ".env",
+            ".hidden.png",
+            ".ssh/id_rsa.png",
+            "notes.txt",
+            "noext",
+            "desktop.ini",
+            "big.png",
+        ];
+        if cfg!(unix) {
+            bad_paths.push("alias.png");
+        }
+
+        for bad in bad_paths {
+            let err = insert_image_inner(
+                &ctx,
+                json!({ "documentId": "doc-1", "localImagePath": bad, "index": 1 }),
+                Some(&workdir),
+                None,
+            )
+            .await
+            .expect_err("unsafe or non-image local path must fail");
+            assert!(
+                matches!(err, Error::User(_)),
+                "expected Error::User for {bad}"
+            );
+        }
+
+        // Reject $HOME (and ancestors of $HOME) as base_dir, as well as missing HOME when required.
+        let home = tmp.path().join("home").join("user");
+        let nested_work = home.join("images");
+        fs::create_dir_all(&nested_work).unwrap();
+        fs::write(nested_work.join("ok.png"), b"png").unwrap();
+        fs::write(home.join("home_img.png"), b"png").unwrap();
+
+        assert!(
+            read_local_image_blocking_with_home("home_img.png", &home, Some(&home), true).is_err()
+        );
+        assert!(read_local_image_blocking_with_home(
+            "home/user/home_img.png",
+            tmp.path(),
+            Some(&home),
+            true
+        )
+        .is_err());
+        assert!(read_local_image_blocking_with_home("ok.png", &nested_work, None, true).is_err());
+        assert!(
+            read_local_image_blocking_with_home("ok.png", &nested_work, Some(&home), true).is_ok()
+        );
     }
 
     #[tokio::test]

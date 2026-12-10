@@ -20,6 +20,7 @@ use serde_json::{json, Value};
 use crate::auth::Ctx;
 use crate::error::{Error, Result};
 use crate::google::{Api, GoogleClient};
+use crate::tools::sheets::parse_sheet_range as parse_range;
 use crate::util;
 
 fn parse_args<T: for<'de> Deserialize<'de>>(args: Value) -> Result<T> {
@@ -65,17 +66,6 @@ async fn get_spreadsheet_metadata(client: &GoogleClient, spreadsheet_id: &str) -
                 api_error_message(&err)
             )),
         })
-}
-
-fn parse_range(range: &str) -> (Option<&str>, &str) {
-    match range.split_once('!') {
-        Some((sheet, a1)) => {
-            let trimmed = sheet.strip_prefix('\'').unwrap_or(sheet);
-            let trimmed = trimmed.strip_suffix('\'').unwrap_or(trimmed);
-            (Some(trimmed), a1)
-        }
-        None => (None, range),
-    }
 }
 
 async fn resolve_sheet_id(
@@ -555,7 +545,7 @@ pub async fn create_table(ctx: &Ctx, args: Value) -> Result<String> {
     );
 
     let (sheet_name, a1_range) = parse_range(&parsed.range);
-    let sheet_id = resolve_sheet_id(client, &parsed.spreadsheet_id, sheet_name).await?;
+    let sheet_id = resolve_sheet_id(client, &parsed.spreadsheet_id, sheet_name.as_deref()).await?;
     let grid_range = parse_a1_to_grid_range(a1_range, sheet_id)?;
 
     let column_properties = parsed
@@ -2341,5 +2331,108 @@ mod tests {
         );
         assert!(parse_a1_to_grid_range("A0:B2", 5).is_err());
         assert!(parse_a1_to_grid_range("bad-range", 5).is_err());
+    }
+
+    #[tokio::test]
+    async fn create_and_update_table_handle_escaped_quotes_and_bang_in_sheet_name() {
+        let server = MockServer::start().await;
+        Mock::given(method("GET"))
+            .and(path("/sheets/v4/spreadsheets/sp_special"))
+            .respond_with(ResponseTemplate::new(200).set_body_json(json!({
+                "spreadsheetId": "sp_special",
+                "sheets": [
+                    {
+                        "properties": { "sheetId": 11, "title": "Q1's Data" },
+                        "tables": [{
+                            "tableId": "tbl_q",
+                            "name": "Q1Table",
+                            "range": {
+                                "sheetId": 11,
+                                "startRowIndex": 0,
+                                "endRowIndex": 2,
+                                "startColumnIndex": 0,
+                                "endColumnIndex": 2
+                            }
+                        }]
+                    },
+                    {
+                        "properties": { "sheetId": 22, "title": "Sales!2026" }
+                    }
+                ]
+            })))
+            .mount(&server)
+            .await;
+
+        Mock::given(method("POST"))
+            .and(path("/sheets/v4/spreadsheets/sp_special:batchUpdate"))
+            .and(body_json(json!({
+                "requests": [{
+                    "addTable": {
+                        "table": {
+                            "name": "Q1Table",
+                            "range": {
+                                "sheetId": 11,
+                                "startRowIndex": 0,
+                                "endRowIndex": 2,
+                                "startColumnIndex": 0,
+                                "endColumnIndex": 2
+                            }
+                        }
+                    }
+                }]
+            })))
+            .respond_with(ResponseTemplate::new(200).set_body_json(json!({
+                "replies": [{ "addTable": { "table": { "tableId": "tbl_q", "name": "Q1Table" } } }]
+            })))
+            .expect(1)
+            .mount(&server)
+            .await;
+
+        let ctx = mock_ctx(&server);
+        create_table(
+            &ctx,
+            json!({
+                "spreadsheetId": "sp_special",
+                "name": "Q1Table",
+                "range": "'Q1''s Data'!A1:B2"
+            }),
+        )
+        .await
+        .expect("create_table unescapes ''");
+
+        Mock::given(method("POST"))
+            .and(path("/sheets/v4/spreadsheets/sp_special:batchUpdate"))
+            .and(body_json(json!({
+                "requests": [{
+                    "updateTable": {
+                        "table": {
+                            "tableId": "tbl_q",
+                            "range": {
+                                "sheetId": 11,
+                                "startRowIndex": 0,
+                                "endRowIndex": 5,
+                                "startColumnIndex": 0,
+                                "endColumnIndex": 3
+                            }
+                        },
+                        "fields": "range"
+                    }
+                }]
+            })))
+            .respond_with(ResponseTemplate::new(200).set_body_json(json!({ "replies": [{}] })))
+            .expect(1)
+            .mount(&server)
+            .await;
+
+        update_table_range(
+            &ctx,
+            json!({
+                "spreadsheetId": "sp_special",
+                "tableIdentifier": "Q1Table",
+                "range": "'Sales!2026'!A1:C5"
+            }),
+        )
+        .await
+        .expect("update_table_range splits on last !");
     }
 }

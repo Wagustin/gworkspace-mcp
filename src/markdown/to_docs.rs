@@ -1,7 +1,5 @@
-use std::borrow::Cow;
-
 use linkify::{LinkFinder, LinkKind};
-use pulldown_cmark::{CodeBlockKind, Event, HeadingLevel, Options, Parser, Tag, TagEnd};
+use pulldown_cmark::{CodeBlockKind, Event, HeadingLevel, LinkType, Options, Parser, Tag, TagEnd};
 use serde_json::{json, Map, Value};
 
 use crate::docs_batch::{
@@ -9,7 +7,7 @@ use crate::docs_batch::{
     TextStyleOptions,
 };
 use crate::error::{Error, Result};
-use crate::util::u16len;
+use crate::util::{normalize_line_endings, u16len};
 
 const MAX_DOC_INDEX: u32 = i32::MAX as u32;
 const CODE_FONT_FAMILY: &str = "Roboto Mono";
@@ -210,11 +208,7 @@ pub fn markdown_to_requests(
         return Ok(Vec::new());
     }
 
-    let normalized_md: Cow<'_, str> = if markdown.contains('\r') {
-        Cow::Owned(markdown.replace("\r\n", "\n").replace('\r', "\n"))
-    } else {
-        Cow::Borrowed(markdown)
-    };
+    let normalized_md = normalize_line_endings(markdown);
 
     let options = Options::ENABLE_TABLES | Options::ENABLE_STRIKETHROUGH;
     let parser = Parser::new_ext(&normalized_md, options);
@@ -385,11 +379,21 @@ fn handle_start_tag(tag: Tag<'_>, ctx: &mut Context) -> Result<()> {
         Tag::Strikethrough => {
             ctx.formatting_stack.push(FormatEntry::Strikethrough);
         }
-        Tag::Link { dest_url, .. } => {
+        Tag::Link {
+            link_type,
+            dest_url,
+            ..
+        } => {
             ctx.link_depth += 1;
             if !dest_url.is_empty() {
-                ctx.formatting_stack
-                    .push(FormatEntry::Link(dest_url.into_string()));
+                let url = if link_type == LinkType::Email
+                    && !dest_url.to_ascii_lowercase().starts_with("mailto:")
+                {
+                    format!("mailto:{dest_url}")
+                } else {
+                    dest_url.into_string()
+                };
+                ctx.formatting_stack.push(FormatEntry::Link(url));
             }
         }
         Tag::Image { .. } => {
@@ -1981,5 +1985,40 @@ mod tests {
         let err_expand = markdown_to_requests("Hello world", i32::MAX as u32 - 2, None, false)
             .expect_err("index expansion past i32::MAX must fail without panic");
         assert!(matches!(err_expand, Error::User(_)));
+    }
+
+    #[test]
+    fn email_autolinks_add_mailto_scheme_without_doubling() {
+        let reqs = markdown_to_requests(
+            "Contacto: <alice@example.com> y <mailto:bob@example.com>",
+            1,
+            None,
+            false,
+        )
+        .expect("ok");
+
+        let link_urls: Vec<&str> = reqs
+            .iter()
+            .filter_map(|r| r.pointer("/updateTextStyle/textStyle/link/url"))
+            .filter_map(Value::as_str)
+            .collect();
+        assert_eq!(
+            link_urls,
+            vec!["mailto:alice@example.com", "mailto:bob@example.com"]
+        );
+
+        let table_reqs = markdown_to_requests(
+            "| Email |\n| --- |\n| <carol@example.com> |",
+            1,
+            None,
+            false,
+        )
+        .expect("ok");
+        let table_links: Vec<&str> = table_reqs
+            .iter()
+            .filter_map(|r| r.pointer("/updateTextStyle/textStyle/link/url"))
+            .filter_map(Value::as_str)
+            .collect();
+        assert_eq!(table_links, vec!["mailto:carol@example.com"]);
     }
 }

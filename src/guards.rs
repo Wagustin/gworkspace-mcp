@@ -173,6 +173,12 @@ impl StagedDownload {
     }
 
     fn copy_into_new_destination(&self) -> std::io::Result<()> {
+        let mut part = File::open(&self.part_path)?;
+        self.copy_reader_into_new_destination(&mut part)?;
+        fs::remove_file(&self.part_path)
+    }
+
+    fn copy_reader_into_new_destination(&self, part: &mut impl Read) -> std::io::Result<()> {
         let mut opts = OpenOptions::new();
         opts.write(true).create_new(true);
         #[cfg(unix)]
@@ -181,10 +187,13 @@ impl StagedDownload {
             opts.custom_flags(libc::O_NOFOLLOW);
         }
         let mut dest = opts.open(&self.dest_path)?;
-        let mut part = File::open(&self.part_path)?;
-        std::io::copy(&mut part, &mut dest)?;
-        dest.sync_all()?;
-        fs::remove_file(&self.part_path)
+        let copy_res = std::io::copy(part, &mut dest).and_then(|_| dest.sync_all());
+        drop(dest);
+        if let Err(err) = copy_res {
+            let _ = fs::remove_file(&self.dest_path);
+            return Err(err);
+        }
+        Ok(())
     }
 }
 
@@ -202,12 +211,50 @@ pub fn prepare_download(save_path: &Path, roots: &[PathBuf]) -> Result<StagedDow
     StagedDownload::prepare(save_path, roots)
 }
 
-fn home_dir_from_env() -> Option<PathBuf> {
+pub fn home_dir_from_env() -> Option<PathBuf> {
     #[cfg(windows)]
     let raw = std::env::var_os("USERPROFILE").or_else(|| std::env::var_os("HOME"));
     #[cfg(not(windows))]
     let raw = std::env::var_os("HOME");
     raw.filter(|v| !v.is_empty()).map(PathBuf::from)
+}
+
+fn check_root_excludes_home(
+    dir: &Path,
+    home: Option<&Path>,
+) -> std::result::Result<PathBuf, &'static str> {
+    let dir_resolved = normalize_lexical(dir);
+    let Some(home_path) = home.filter(|p| p.is_absolute()) else {
+        return Err("missing_home");
+    };
+
+    let real_home = canonicalize_best_effort(home_path);
+    let real_dir = canonicalize_best_effort(&dir_resolved);
+    if is_inside(&real_home, &real_dir) {
+        return Err("contains_home");
+    }
+    Ok(dir_resolved)
+}
+
+/// Ensures `base_dir` does not equal or contain `$HOME`, failing closed if `$HOME` cannot be determined.
+pub fn ensure_dir_not_home(base_dir: &Path) -> Result<PathBuf> {
+    let home = home_dir_from_env();
+    ensure_dir_not_home_with(base_dir, home.as_deref())
+}
+
+/// Testable helper for [`ensure_dir_not_home`] with an explicit `home` directory.
+pub fn ensure_dir_not_home_with(base_dir: &Path, home: Option<&Path>) -> Result<PathBuf> {
+    match check_root_excludes_home(base_dir, home) {
+        Ok(resolved) => Ok(resolved),
+        Err("missing_home") => Err(Error::User(
+            "HOME could not be determined; refusing to use working directory as local file root."
+                .to_string(),
+        )),
+        Err(_) => Err(Error::User(format!(
+            "Refusing to use working directory \"{}\" as local file root because it contains the home directory.",
+            normalize_lexical(base_dir).display()
+        ))),
+    }
 }
 
 /// Lexically normalizes `.` and `..` components without touching the filesystem.
@@ -251,9 +298,65 @@ fn resolve_against(base: &Path, path: &Path) -> PathBuf {
     }
 }
 
+fn component_eq(a: Component<'_>, b: Component<'_>, case_insensitive: bool) -> bool {
+    if !case_insensitive {
+        return a == b;
+    }
+    match (a, b) {
+        (Component::Prefix(pa), Component::Prefix(pb)) => pa
+            .as_os_str()
+            .to_string_lossy()
+            .eq_ignore_ascii_case(&pb.as_os_str().to_string_lossy()),
+        (Component::Normal(sa), Component::Normal(sb)) => match (sa.to_str(), sb.to_str()) {
+            (Some(a_str), Some(b_str)) => {
+                a_str.eq_ignore_ascii_case(b_str)
+                    || ((!a_str.is_ascii() || !b_str.is_ascii())
+                        && a_str.to_lowercase() == b_str.to_lowercase())
+            }
+            _ => sa == sb,
+        },
+        _ => a == b,
+    }
+}
+
+fn strip_prefix_components<'a>(
+    path: &'a Path,
+    base: &Path,
+    case_insensitive: bool,
+) -> Option<Vec<Component<'a>>> {
+    if !case_insensitive {
+        return path
+            .strip_prefix(base)
+            .ok()
+            .map(|rel| rel.components().collect());
+    }
+    let mut path_comps = path.components();
+    for base_comp in base.components() {
+        let path_comp = path_comps.next()?;
+        if !component_eq(path_comp, base_comp, true) {
+            return None;
+        }
+    }
+    Some(path_comps.collect())
+}
+
+fn paths_equal_with_case(a: &Path, b: &Path, case_insensitive: bool) -> bool {
+    if !case_insensitive {
+        return a == b;
+    }
+    strip_prefix_components(a, b, true).is_some_and(|tail| tail.is_empty())
+}
+
+fn is_inside_with_case(child: &Path, parent: &Path, case_insensitive: bool) -> bool {
+    if !case_insensitive {
+        return child == parent || child.starts_with(parent);
+    }
+    strip_prefix_components(child, parent, true).is_some()
+}
+
 /// Returns `true` if `child` equals `parent` or lies strictly beneath `parent`.
 fn is_inside(child: &Path, parent: &Path) -> bool {
-    child == parent || child.starts_with(parent)
+    is_inside_with_case(child, parent, cfg!(windows))
 }
 
 fn canonicalize_best_effort(target: &Path) -> PathBuf {
@@ -348,25 +451,19 @@ fn parse_download_roots_from(
         return Ok(entries);
     }
 
-    let Some(home_path) = home.filter(|p| p.is_absolute()) else {
-        return Err(Error::User(
+    match check_root_excludes_home(&cwd_resolved, home) {
+        Ok(resolved) => Ok(vec![resolved]),
+        Err("missing_home") => Err(Error::User(
             "GOOGLE_DOCS_MCP_DOWNLOAD_ROOTS is not set and HOME could not be determined; \
              refusing default download root. Set GOOGLE_DOCS_MCP_DOWNLOAD_ROOTS explicitly."
                 .to_string(),
-        ));
-    };
-
-    let real_home = canonicalize_best_effort(home_path);
-    let real_cwd = canonicalize_best_effort(&cwd_resolved);
-    if is_inside(&real_home, &real_cwd) {
-        return Err(Error::User(format!(
+        )),
+        Err(_) => Err(Error::User(format!(
             "Refusing to use current working directory \"{}\" as download root because it contains the home directory. \
              Set GOOGLE_DOCS_MCP_DOWNLOAD_ROOTS to allow a dedicated download directory.",
             cwd_resolved.display()
-        )));
+        ))),
     }
-
-    Ok(vec![cwd_resolved])
 }
 
 fn has_invisible_char(segment: &str) -> bool {
@@ -446,10 +543,14 @@ fn segment_problem(segment: &str, is_windows: bool) -> Option<&'static str> {
     None
 }
 
-fn deepest_matching_root<'a>(target: &Path, candidates: &'a [PathBuf]) -> Option<&'a PathBuf> {
+fn deepest_matching_root<'a>(
+    target: &Path,
+    candidates: &'a [PathBuf],
+    case_insensitive: bool,
+) -> Option<&'a PathBuf> {
     candidates
         .iter()
-        .filter(|r| is_inside(target, r))
+        .filter(|r| is_inside_with_case(target, r, case_insensitive))
         .max_by_key(|r| r.as_os_str().len())
 }
 
@@ -475,19 +576,21 @@ fn unsafe_segment_below_root_with_cwd(
         .map(|r| canonicalize_root_for_compare(r))
         .collect();
 
-    let real_root = deepest_matching_root(&real_target, &real_roots)?;
-    let literal_root = deepest_matching_root(&literal_target, &literal_roots);
+    let real_root = deepest_matching_root(&real_target, &real_roots, is_windows)?;
+    let literal_root = deepest_matching_root(&literal_target, &literal_roots, is_windows);
 
     let mut tails = Vec::with_capacity(2);
-    if let Ok(t) = real_target.strip_prefix(real_root) {
+    if let Some(t) = strip_prefix_components(&real_target, real_root, is_windows) {
         tails.push(t);
     }
-    if let Some(t) = literal_root.and_then(|lr| literal_target.strip_prefix(lr).ok()) {
+    if let Some(t) =
+        literal_root.and_then(|lr| strip_prefix_components(&literal_target, lr, is_windows))
+    {
         tails.push(t);
     }
 
     for tail in tails {
-        for comp in tail.components() {
+        for comp in tail {
             if let Component::Normal(seg_os) = comp {
                 let seg = seg_os.to_string_lossy();
                 if let Some(problem) = segment_problem(&seg, is_windows) {
@@ -516,6 +619,15 @@ fn validate_download_path_with_cwd(
     roots: &[PathBuf],
     cwd: &Path,
 ) -> Result<PathBuf> {
+    validate_download_path_with_case(save_path, roots, cwd, cfg!(windows))
+}
+
+fn validate_download_path_with_case(
+    save_path: &Path,
+    roots: &[PathBuf],
+    cwd: &Path,
+    is_windows: bool,
+) -> Result<PathBuf> {
     if roots.is_empty() {
         return Err(Error::User(
             "No allowed download roots are configured.".to_string(),
@@ -532,7 +644,10 @@ fn validate_download_path_with_cwd(
         .map(|r| canonicalize_root_for_compare(&resolve_against(cwd, r)))
         .collect();
 
-    if !real_roots.iter().any(|root| is_inside(&real_target, root)) {
+    if !real_roots
+        .iter()
+        .any(|root| is_inside_with_case(&real_target, root, is_windows))
+    {
         let formatted_roots = real_roots
             .iter()
             .map(|r| format!("\"{}\"", r.display()))
@@ -547,7 +662,10 @@ fn validate_download_path_with_cwd(
         )));
     }
 
-    if real_roots.iter().any(|root| root == &real_target) {
+    if real_roots
+        .iter()
+        .any(|root| paths_equal_with_case(root, &real_target, is_windows))
+    {
         return Err(Error::User(
             "savePath must point to a file inside the allowed download directory, not the directory itself."
                 .to_string(),
@@ -562,7 +680,7 @@ fn validate_download_path_with_cwd(
     }
 
     if let Some(problem) =
-        unsafe_segment_below_root_with_cwd(&literal_target, roots, cwd, cfg!(windows))
+        unsafe_segment_below_root_with_cwd(&literal_target, roots, cwd, is_windows)
     {
         return Err(Error::User(format!(
             "Refusing savePath \"{}\" because segment \"{}\" {}.",
@@ -573,6 +691,76 @@ fn validate_download_path_with_cwd(
     }
 
     Ok(literal_target)
+}
+
+/// Validates that `candidate` resolves to an existing regular file strictly beneath `base_dir`
+/// (never equal to `base_dir`), with no hidden or unsafe path segments below `base_dir`
+/// on either the literal or canonicalized path.
+pub fn validate_existing_file_in_root(
+    candidate: &Path,
+    base_dir: &Path,
+    label: &str,
+) -> Result<(PathBuf, Metadata)> {
+    if candidate.as_os_str().is_empty() {
+        return Err(Error::User(format!("{label} must not be empty.")));
+    }
+
+    let base_resolved = normalize_lexical(base_dir);
+    let literal_target = resolve_against(&base_resolved, candidate);
+    let roots = [base_resolved.clone()];
+
+    if let Some(problem) =
+        unsafe_segment_below_root_with_cwd(&literal_target, &roots, &base_resolved, cfg!(windows))
+    {
+        return Err(Error::User(format!(
+            "Refusing {label} \"{}\" because segment \"{}\" {}.",
+            candidate.display(),
+            problem.segment,
+            problem.problem
+        )));
+    }
+
+    if fs::symlink_metadata(&literal_target).is_err() {
+        return Err(Error::User(format!(
+            "{label} not found: {}",
+            candidate.display()
+        )));
+    }
+
+    let real_base = fs::canonicalize(&base_resolved)
+        .map_err(|e| Error::User(format!("Cannot resolve working directory: {e}")))?;
+    let real_target = fs::canonicalize(&literal_target)
+        .map_err(|_| Error::User(format!("{label} not found: {}", candidate.display())))?;
+
+    if !is_inside(&real_target, &real_base)
+        || paths_equal_with_case(&real_target, &real_base, cfg!(windows))
+    {
+        return Err(Error::User(format!(
+            "{label} path must be within the working directory."
+        )));
+    }
+
+    if let Some(problem) =
+        unsafe_segment_below_root_with_cwd(&real_target, &roots, &base_resolved, cfg!(windows))
+    {
+        return Err(Error::User(format!(
+            "Refusing {label} \"{}\" because segment \"{}\" {}.",
+            candidate.display(),
+            problem.segment,
+            problem.problem
+        )));
+    }
+
+    let stat = fs::metadata(&real_target)
+        .map_err(|_| Error::User(format!("{label} not found: {}", candidate.display())))?;
+    if !stat.is_file() {
+        return Err(Error::User(format!(
+            "{label} path \"{}\" is not a regular file.",
+            candidate.display()
+        )));
+    }
+
+    Ok((real_target, stat))
 }
 
 /// Parses `GMAIL_ATTACHMENT_ROOTS`: platform-delimited absolute directories that attachments
@@ -1132,5 +1320,120 @@ mod tests {
         assert!(err.contains("was not found inside GMAIL_ATTACHMENT_ROOTS"));
         // Must not leak the resolved symlink target path.
         assert!(!err.contains("id_ed25519"));
+    }
+
+    #[test]
+    fn ensure_dir_not_home_and_validate_existing_file_in_root_enforce_bounds() {
+        let tmp = TempDir::new().unwrap();
+        let home = tmp.path().join("home").join("user");
+        let work = home.join("work");
+        fs::create_dir_all(&work).unwrap();
+
+        // Missing HOME -> fail closed; HOME or ancestor of HOME -> rejected; subdir -> ok
+        assert!(ensure_dir_not_home_with(&work, None).is_err());
+        assert!(ensure_dir_not_home_with(&home, Some(&home)).is_err());
+        assert!(ensure_dir_not_home_with(tmp.path(), Some(&home)).is_err());
+        assert!(ensure_dir_not_home_with(&work, Some(&home)).is_ok());
+
+        let visible = work.join("photo.png");
+        fs::write(&visible, b"png").unwrap();
+        let hidden = work.join(".env");
+        fs::write(&hidden, b"SECRET=1").unwrap();
+        let hidden_dir = work.join(".ssh");
+        fs::create_dir_all(&hidden_dir).unwrap();
+        fs::write(hidden_dir.join("id_rsa.png"), b"key").unwrap();
+        let outside = tmp.path().join("outside.png");
+        fs::write(&outside, b"out").unwrap();
+
+        assert!(validate_existing_file_in_root(Path::new("photo.png"), &work, "Image").is_ok());
+        assert!(validate_existing_file_in_root(Path::new(".env"), &work, "Image").is_err());
+        assert!(
+            validate_existing_file_in_root(Path::new(".ssh/id_rsa.png"), &work, "Image").is_err()
+        );
+        assert!(validate_existing_file_in_root(Path::new("desktop.ini"), &work, "Image").is_err());
+        assert!(validate_existing_file_in_root(&outside, &work, "Image").is_err());
+        assert!(validate_existing_file_in_root(&work, &work, "Image").is_err());
+    }
+
+    #[test]
+    fn copy_reader_into_new_destination_cleans_up_partial_dest_on_error() {
+        struct FailingReader {
+            wrote_once: bool,
+        }
+
+        impl Read for FailingReader {
+            fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+                if !self.wrote_once {
+                    self.wrote_once = true;
+                    let chunk = b"partial";
+                    let n = chunk.len().min(buf.len());
+                    buf[..n].copy_from_slice(&chunk[..n]);
+                    Ok(n)
+                } else {
+                    Err(std::io::Error::other("simulated ENOSPC"))
+                }
+            }
+        }
+
+        let tmp = TempDir::new().unwrap();
+        let root = tmp.path().join("dl");
+        fs::create_dir_all(&root).unwrap();
+        let roots = vec![root.clone()];
+
+        let dest = root.join("report.pdf");
+        let staged = StagedDownload::prepare_with_cwd(&dest, &roots, tmp.path()).unwrap();
+        let part = staged.part_path().to_path_buf();
+        let mut reader = FailingReader { wrote_once: false };
+        let err = staged
+            .copy_reader_into_new_destination(&mut reader)
+            .unwrap_err();
+        assert_eq!(err.kind(), ErrorKind::Other);
+        assert!(
+            !dest.exists(),
+            "partial destination file must be removed when copy fails"
+        );
+        drop(staged);
+        assert!(!part.exists());
+
+        // Pre-existing destination must never be removed when create_new fails.
+        fs::write(&dest, b"keep-me").unwrap();
+        let staged2 = StagedDownload::prepare_with_cwd(&dest, &roots, tmp.path()).unwrap();
+        let mut ok_reader = std::io::Cursor::new(b"replacement");
+        let err2 = staged2
+            .copy_reader_into_new_destination(&mut ok_reader)
+            .unwrap_err();
+        assert_eq!(err2.kind(), ErrorKind::AlreadyExists);
+        assert_eq!(fs::read(&dest).unwrap(), b"keep-me");
+    }
+
+    #[test]
+    fn case_insensitive_is_inside_and_segment_checks_for_nonexistent_windows_paths() {
+        let tmp = TempDir::new().unwrap();
+        let downloads = tmp.path().join("Downloads");
+        fs::create_dir_all(&downloads).unwrap();
+
+        let root = downloads.join("Out");
+        let roots = vec![root.clone()];
+
+        // Non-existent root with differing case matches under Windows semantics,
+        // while staying rejected under case-sensitive semantics.
+        let target = downloads.join("out").join("report.pdf");
+        assert!(validate_download_path_with_case(&target, &roots, tmp.path(), false).is_err());
+        assert!(validate_download_path_with_case(&target, &roots, tmp.path(), true).is_ok());
+
+        // Unsafe segment below a case-differing non-existent root is still caught.
+        let hidden = downloads.join("out").join(".env");
+        assert!(validate_download_path_with_case(&hidden, &roots, tmp.path(), true).is_err());
+
+        // The root itself with differing case is still rejected as a file destination.
+        let same_as_root = downloads.join("out");
+        assert!(validate_download_path_with_case(&same_as_root, &roots, tmp.path(), true).is_err());
+
+        // Boundary check: sibling prefix "Out2" is not inside "Out".
+        assert!(!is_inside_with_case(
+            &downloads.join("out2").join("report.pdf"),
+            &root,
+            true
+        ));
     }
 }

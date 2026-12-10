@@ -33,41 +33,13 @@ jobs:
           jq -s '
             (map(select(.id == 2)) | .[0].result) as $res |
             {
-              tools: [
-                $res.tools[]
-                | select(.name as $n | [
-                    "listMessages",
-                    "getMessage",
-                    "listLabels",
-                    "triageInbox",
-                    "sendEmail",
-                    "createDraft",
-                    "listEvents",
-                    "createEvent",
-                    "updateEvent",
-                    "deleteEvent",
-                    "searchDriveFiles",
-                    "listDriveFiles",
-                    "listDocuments",
-                    "getDocumentInfo",
-                    "downloadFile",
-                    "createFolder",
-                    "createDocument",
-                    "renameFile",
-                    "setFilePermission",
-                    "readDocument",
-                    "replaceDocumentWithMarkdown",
-                    "listSpreadsheets",
-                    "getSpreadsheetInfo",
-                    "createSpreadsheet"
-                  ] | index($n) != null)
-              ]
+              tools: $res.tools
             }
           ' raw.jsonl > tools_list.json
 
           COUNT=$(jq '.tools | length' tools_list.json)
           echo "Extracted $COUNT tools"
-          test "$COUNT" -eq 24
+          test "$COUNT" -eq 131
 
       - name: Upload golden tools_list.json
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

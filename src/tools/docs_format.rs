@@ -586,11 +586,7 @@ fn build_doc_get_query(body_fields: &str, tab_id: Option<&str>) -> Vec<(&'static
     }
 }
 
-fn collect_text_segments(
-    content: &[Value],
-    full_text: &mut String,
-    segments: &mut Vec<TextSegment>,
-) {
+fn collect_text_segments(content: &[Value], segments: &mut Vec<TextSegment>) {
     for element in content {
         if let Some(elements) = element
             .get("paragraph")
@@ -612,7 +608,6 @@ fn collect_text_segments(
                     .and_then(|n| u32::try_from(n).ok());
                 if let (Some(content_str), Some(start_idx), Some(_end_idx)) = (text, start, end) {
                     if !content_str.is_empty() {
-                        full_text.push_str(content_str);
                         segments.push(TextSegment {
                             text: content_str.to_string(),
                             start: start_idx,
@@ -630,7 +625,7 @@ fn collect_text_segments(
                 if let Some(cells) = row.get("tableCells").and_then(Value::as_array) {
                     for cell in cells {
                         if let Some(cell_content) = cell.get("content").and_then(Value::as_array) {
-                            collect_text_segments(cell_content, full_text, segments);
+                            collect_text_segments(cell_content, segments);
                         }
                     }
                 }
@@ -671,10 +666,10 @@ async fn find_text_range(
         return Ok(None);
     };
 
-    let mut full_text = String::new();
     let mut segments = Vec::new();
-    collect_text_segments(body_content, &mut full_text, &mut segments);
+    collect_text_segments(body_content, &mut segments);
     segments.sort_by_key(|s| s.start);
+    let full_text: String = segments.iter().map(|s| s.text.as_str()).collect();
 
     let target_u16_len = util::u16len(text_to_find);
     let mut byte_start = 0usize;
@@ -2836,5 +2831,63 @@ mod tests {
         .await
         .expect_err("columnEnd out of bounds must fail before POST");
         assert!(err_col.to_string().contains("exceeds table column count 2"));
+    }
+
+    #[tokio::test]
+    async fn find_text_range_builds_full_text_after_sorting_out_of_order_segments() {
+        let server = MockServer::start().await;
+        Mock::given(method("GET"))
+            .and(path("/docs/v1/documents/doc-ooo"))
+            .respond_with(ResponseTemplate::new(200).set_body_json(json!({
+                "body": {
+                    "content": [
+                        {
+                            "paragraph": {
+                                "elements": [
+                                    { "startIndex": 20, "endIndex": 23, "textRun": { "content": "bar" } },
+                                    { "startIndex": 10, "endIndex": 13, "textRun": { "content": "foo" } }
+                                ]
+                            }
+                        }
+                    ]
+                }
+            })))
+            .expect(1)
+            .mount(&server)
+            .await;
+
+        Mock::given(method("POST"))
+            .and(path("/docs/v1/documents/doc-ooo:batchUpdate"))
+            .and(body_json(json!({
+                "requests": [
+                    {
+                        "updateTextStyle": {
+                            "range": { "startIndex": 10, "endIndex": 13 },
+                            "textStyle": { "bold": true },
+                            "fields": "bold"
+                        }
+                    }
+                ]
+            })))
+            .respond_with(ResponseTemplate::new(200).set_body_json(json!({})))
+            .expect(1)
+            .mount(&server)
+            .await;
+
+        let ctx = mock_ctx(&server);
+        let out = apply_text_style(
+            &ctx,
+            json!({
+                "documentId": "doc-ooo",
+                "target": { "textToFind": "foo" },
+                "style": { "bold": true }
+            }),
+        )
+        .await
+        .expect("out-of-order segment search maps to 10-13");
+        assert_eq!(
+            out,
+            "Successfully applied text style (bold) to range 10-13."
+        );
     }
 }

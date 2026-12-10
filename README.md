@@ -120,9 +120,9 @@ The full list, with a one-line description of each tool, is in [docs/TOOLS.md](d
 
 This is a young project. What has been checked, and what has not:
 
-- **Tool surface:** the `tools/list` output matches the original package byte for byte (131 tools, same names, descriptions and schemas). CI compares it against `golden/tools_list.json`.
+- **Tool surface:** the `tools/list` output exposes all 131 tools with the same names and schemas as the original package, and matching descriptions except for the documented `insertDateChip` `date` description in [docs/DIFFERENCES.md](docs/DIFFERENCES.md). CI compares it against `golden/tools_list.json`.
 - **Live reads:** 73 to 75 of 77 read cases against real Google data return the same result as the original. The remaining differences are intentional and listed in [docs/DIFFERENCES.md](docs/DIFFERENCES.md).
-- **Tests:** 331 unit tests and 2 smoke tests, all against mocked Google endpoints.
+- **Tests:** 358 unit tests and 3 smoke tests, all against mocked Google endpoints.
 - **Writes have not been tested against live Google APIs yet.** Every write tool is covered by unit tests that check the exact requests it builds, but none has been run end to end against a real account. Try writes on a copy before you point the server at documents that matter, and please report what you find.
 - **Transport:** stdio only. There is no HTTP transport.
 - **Authentication:** user OAuth only. Service accounts and API keys are not supported.

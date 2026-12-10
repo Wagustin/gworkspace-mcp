@@ -40,7 +40,7 @@ The script installs `gworkspace-mcp.exe` to `%LOCALAPPDATA%\Programs\gworkspace-
 
 ```powershell
 irm https://raw.githubusercontent.com/Wagustin/gworkspace-mcp/main/scripts/install.ps1 -OutFile install.ps1
-.\install.ps1 -AddToPath
+powershell -ExecutionPolicy Bypass -File .\install.ps1 -AddToPath
 ```
 
 Optional parameters: `-Version <tag>`, `-InstallDir <path>`, `-Repo Wagustin/<repo>` (also configurable via `$env:VERSION`, `$env:INSTALL_DIR`, and `$env:REPO`).
@@ -54,6 +54,7 @@ Download the archive for your platform and `SHA256SUMS` from the [GitHub Release
 ```bash
 sha256sum -c --ignore-missing SHA256SUMS
 tar -xzf gworkspace-mcp-<version>-<target>.tar.gz
+mkdir -p ~/.local/bin
 install -m 755 gworkspace-mcp ~/.local/bin/gworkspace-mcp
 ```
 

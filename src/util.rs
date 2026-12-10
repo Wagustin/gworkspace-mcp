@@ -1,5 +1,6 @@
 //! Shared utility helpers (UTF-16 indexing/truncation, timestamps, Drive query escaping, randomness, URL segments).
 
+use std::borrow::Cow;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 const HEX_LOWER: &[u8; 16] = b"0123456789abcdef";
@@ -23,6 +24,15 @@ pub fn truncate_utf16(s: &str, max_u16: usize) -> &str {
         count += width;
     }
     s
+}
+
+/// Normalizes CRLF (`\r\n`) and standalone CR (`\r`) line endings to LF (`\n`).
+pub fn normalize_line_endings(s: &str) -> Cow<'_, str> {
+    if s.contains('\r') {
+        Cow::Owned(s.replace("\r\n", "\n").replace('\r', "\n"))
+    } else {
+        Cow::Borrowed(s)
+    }
 }
 
 /// Converts days since 1970-01-01 (Unix epoch) to proleptic Gregorian `(year, month, day)`.
@@ -253,5 +263,12 @@ mod tests {
             let err = validate_resource_id("eventId", bad).unwrap_err();
             assert!(matches!(err, crate::error::Error::User(_)));
         }
+    }
+
+    #[test]
+    fn normalize_line_endings_converts_crlf_and_cr_to_lf() {
+        assert_eq!(normalize_line_endings("plain\ntext"), "plain\ntext");
+        assert_eq!(normalize_line_endings("A\r\nB\rC"), "A\nB\nC");
+        assert_eq!(normalize_line_endings("\r\n\r"), "\n\n");
     }
 }

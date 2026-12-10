@@ -23,6 +23,7 @@ use serde_json::{json, Value};
 use crate::auth::Ctx;
 use crate::error::{Error, Result};
 use crate::google::{Api, GoogleClient};
+use crate::tools::sheets::parse_sheet_range as parse_range_for_note;
 use crate::util;
 
 const COMMENT_FIELDS: &str = "id,content,anchor,quotedFileContent,author,createdTime,modifiedTime,resolved,replies(id,content,author,createdTime)";
@@ -556,21 +557,6 @@ struct GridRange {
     end_column_index: Option<u32>,
 }
 
-fn parse_range_for_note(range: &str) -> (Option<String>, &str) {
-    if let Some((raw_sheet, a1_range)) = range.split_once('!') {
-        let stripped = raw_sheet.strip_prefix('\'').unwrap_or(raw_sheet);
-        let stripped = stripped.strip_suffix('\'').unwrap_or(stripped);
-        let sheet_name = if stripped.is_empty() {
-            None
-        } else {
-            Some(stripped.to_string())
-        };
-        (sheet_name, a1_range)
-    } else {
-        (None, range)
-    }
-}
-
 fn parse_a1_to_grid_range(a1_range: &str, sheet_id: i64) -> Result<GridRange> {
     static ROW_ONLY_RE: OnceLock<Regex> = OnceLock::new();
     static COL_ONLY_RE: OnceLock<Regex> = OnceLock::new();
@@ -888,7 +874,7 @@ fn parse_corner_for_filter(s: &str) -> (Option<u32>, Option<u32>) {
 }
 
 fn parse_a1_filter_range(range: &str) -> ParsedA1FilterRange {
-    let stripped = match range.split_once('!') {
+    let stripped = match range.rsplit_once('!') {
         Some((_, after)) => after,
         None => range,
     };
@@ -2249,5 +2235,101 @@ mod tests {
             err.to_string(),
             "Failed to delete comment: Comment not found"
         );
+    }
+
+    #[tokio::test]
+    async fn cell_note_and_list_comments_handle_escaped_quotes_and_bang_in_sheet_name() {
+        let server = MockServer::start().await;
+        Mock::given(method("GET"))
+            .and(path("/sheets/v4/spreadsheets/sp_special"))
+            .and(query_param("includeGridData", "false"))
+            .respond_with(ResponseTemplate::new(200).set_body_json(json!({
+                "sheets": [
+                    { "properties": { "sheetId": 11, "title": "Q1's Data" } },
+                    { "properties": { "sheetId": 22, "title": "Sales!2026" } }
+                ]
+            })))
+            .expect(1)
+            .mount(&server)
+            .await;
+
+        Mock::given(method("POST"))
+            .and(path("/sheets/v4/spreadsheets/sp_special:batchUpdate"))
+            .and(body_json(json!({
+                "requests": [{
+                    "repeatCell": {
+                        "range": {
+                            "sheetId": 11,
+                            "startRowIndex": 0,
+                            "endRowIndex": 2,
+                            "startColumnIndex": 0,
+                            "endColumnIndex": 2
+                        },
+                        "cell": { "note": "Note text" },
+                        "fields": "note"
+                    }
+                }]
+            })))
+            .respond_with(ResponseTemplate::new(200).set_body_json(json!({})))
+            .expect(1)
+            .mount(&server)
+            .await;
+
+        let ctx = mock_ctx(&server);
+        create_sheets_cell_note(
+            &ctx,
+            json!({
+                "spreadsheetId": "sp_special",
+                "range": "'Q1''s Data'!A1:B2",
+                "content": "Note text"
+            }),
+        )
+        .await
+        .expect("cell note unescapes ''");
+
+        Mock::given(method("GET"))
+            .and(path("/drive/v3/files/sp_special/comments"))
+            .respond_with(ResponseTemplate::new(200).set_body_json(json!({
+                "comments": [
+                    {
+                        "id": "c_a1",
+                        "content": "Outside filter",
+                        "anchor": "{\"a\":[{\"sht\":{\"sid\":22,\"rng\":{\"r\":0,\"c\":0}}}]}",
+                        "resolved": false
+                    },
+                    {
+                        "id": "c_b3",
+                        "content": "Inside filter",
+                        "anchor": "{\"a\":[{\"sht\":{\"sid\":22,\"rng\":{\"r\":2,\"c\":1}}}]}",
+                        "resolved": false
+                    }
+                ]
+            })))
+            .expect(1)
+            .mount(&server)
+            .await;
+
+        Mock::given(method("GET"))
+            .and(path("/sheets/v4/spreadsheets/sp_special"))
+            .and(query_param("fields", "sheets.properties"))
+            .respond_with(ResponseTemplate::new(200).set_body_json(json!({
+                "sheets": [{ "properties": { "sheetId": 22, "title": "Sales!2026" } }]
+            })))
+            .expect(1)
+            .mount(&server)
+            .await;
+
+        let out = list_sheets_comments(
+            &ctx,
+            json!({
+                "spreadsheetId": "sp_special",
+                "range": "'Sales!2026'!B3:D5"
+            }),
+        )
+        .await
+        .expect("list_sheets_comments splits filter range on last !");
+        let parsed: Value = serde_json::from_str(&out).expect("valid json");
+        assert_eq!(parsed["total"], 1);
+        assert_eq!(parsed["comments"][0]["id"], "c_b3");
     }
 }

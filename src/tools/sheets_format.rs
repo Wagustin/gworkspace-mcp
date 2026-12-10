@@ -12,8 +12,11 @@
 //! - `deleteConditionalFormatting`: repeated `ruleIndices` entries are collapsed into a single
 //!   deletion request.
 //! - `insertChart`: `pieChart.domain` / `pieChart.series` hold a `ChartData` value directly, bar
-//!   chart series target `BOTTOM_AXIS`, and every derived column index is computed with checked
+//!   chart series target `BOTTOM_AXIS`, when `sheetName` is omitted a sheet prefix in `dataRange`
+//!   resolves the target `sheetId`, and every derived column index is computed with checked
 //!   arithmetic bounded to columns A to ZZZ.
+//! - Sheet-qualified A1 ranges (`parse_range`) split on the last `!` and unescape doubled single
+//!   quotes (`''`), supporting sheet names containing `!` or apostrophes.
 
 use reqwest::Method;
 use serde::Deserialize;
@@ -22,6 +25,7 @@ use serde_json::{json, Map, Number, Value};
 use crate::auth::Ctx;
 use crate::error::{Error, Result};
 use crate::google::{Api, GoogleClient};
+use crate::tools::sheets::parse_sheet_range as parse_range;
 use crate::util;
 
 fn default_true() -> bool {
@@ -150,21 +154,6 @@ async fn batch_update(
     client
         .send_json(Method::POST, Api::Sheets, &path, &[], Some(&body))
         .await
-}
-
-fn parse_range(range: &str) -> (Option<&str>, &str) {
-    if let Some((raw_sheet, a1_range)) = range.split_once('!') {
-        let stripped = raw_sheet.strip_prefix('\'').unwrap_or(raw_sheet);
-        let sheet_name = stripped.strip_suffix('\'').unwrap_or(stripped);
-        let sheet_opt = if sheet_name.is_empty() {
-            None
-        } else {
-            Some(sheet_name)
-        };
-        (sheet_opt, a1_range)
-    } else {
-        (None, range)
-    }
 }
 
 /// Google Sheets grids hold at most 18,278 columns, i.e. A through ZZZ.
@@ -623,7 +612,7 @@ pub async fn format_cells(ctx: &Ctx, args: Value) -> Result<String> {
     );
 
     let (sheet_name, a1_range) = parse_range(&parsed.range);
-    let sheet_id = resolve_sheet_id(client, &parsed.spreadsheet_id, sheet_name).await?;
+    let sheet_id = resolve_sheet_id(client, &parsed.spreadsheet_id, sheet_name.as_deref()).await?;
     let grid_range = parse_a1_to_grid_range(a1_range, sheet_id)?;
 
     let mut user_entered_format = Map::new();
@@ -1057,7 +1046,7 @@ pub async fn set_cell_borders(ctx: &Ctx, args: Value) -> Result<String> {
     );
 
     let (sheet_name, a1_range) = parse_range(&parsed.range);
-    let sheet_id = resolve_sheet_id(client, &parsed.spreadsheet_id, sheet_name).await?;
+    let sheet_id = resolve_sheet_id(client, &parsed.spreadsheet_id, sheet_name.as_deref()).await?;
     let grid_range = parse_a1_to_grid_range(a1_range, sheet_id)?;
 
     let mut update_borders = Map::new();
@@ -1113,7 +1102,7 @@ pub async fn set_dropdown_validation(ctx: &Ctx, args: Value) -> Result<String> {
     }
 
     let (sheet_name, a1_range) = parse_range(&parsed.range);
-    let sheet_id = resolve_sheet_id(client, &parsed.spreadsheet_id, sheet_name).await?;
+    let sheet_id = resolve_sheet_id(client, &parsed.spreadsheet_id, sheet_name.as_deref()).await?;
     let grid_range = parse_a1_to_grid_range(a1_range, sheet_id)?;
 
     let mut set_data_validation = Map::new();
@@ -1802,14 +1791,13 @@ pub async fn insert_chart(ctx: &Ctx, args: Value) -> Result<String> {
         parsed.spreadsheet_id
     );
 
-    let sheet_id = resolve_sheet_id(
-        client,
-        &parsed.spreadsheet_id,
-        parsed.sheet_name.as_deref().filter(|s| !s.is_empty()),
-    )
-    .await?;
-
-    let (_ignored_sheet, a1_range) = parse_range(&parsed.data_range);
+    let (sheet_from_range, a1_range) = parse_range(&parsed.data_range);
+    let target_sheet = parsed
+        .sheet_name
+        .as_deref()
+        .filter(|s| !s.is_empty())
+        .or(sheet_from_range.as_deref());
+    let sheet_id = resolve_sheet_id(client, &parsed.spreadsheet_id, target_sheet).await?;
     let grid_range = parse_a1_to_grid_range(a1_range, sheet_id)?;
 
     let start_row = grid_range.start_row_index.unwrap_or(0);
@@ -2038,8 +2026,22 @@ mod tests {
 
     #[test]
     fn helpers_parse_ranges_and_colors() {
-        assert_eq!(parse_range("'My Sheet'!A1:B2"), (Some("My Sheet"), "A1:B2"));
-        assert_eq!(parse_range("Sheet1!1:1"), (Some("Sheet1"), "1:1"));
+        assert_eq!(
+            parse_range("'My Sheet'!A1:B2"),
+            (Some("My Sheet".to_string()), "A1:B2")
+        );
+        assert_eq!(
+            parse_range("'Q1''s Data'!A1:B2"),
+            (Some("Q1's Data".to_string()), "A1:B2")
+        );
+        assert_eq!(
+            parse_range("'Sales!2026'!A1:B2"),
+            (Some("Sales!2026".to_string()), "A1:B2")
+        );
+        assert_eq!(
+            parse_range("Sheet1!1:1"),
+            (Some("Sheet1".to_string()), "1:1")
+        );
         assert_eq!(parse_range("B2:D5"), (None, "B2:D5"));
         assert_eq!(parse_range("!A1"), (None, "A1"));
 
@@ -3351,5 +3353,132 @@ mod tests {
             out,
             "Successfully deleted 1 conditional formatting rule(s) at indices: 1."
         );
+    }
+
+    #[tokio::test]
+    async fn format_cells_and_insert_chart_handle_escaped_sheet_names_and_data_range_prefix() {
+        let server = MockServer::start().await;
+        Mock::given(method("GET"))
+            .and(path("/sheets/v4/spreadsheets/sp_special"))
+            .and(query_param("includeGridData", "false"))
+            .respond_with(ResponseTemplate::new(200).set_body_json(json!({
+                "spreadsheetId": "sp_special",
+                "sheets": [
+                    { "properties": { "sheetId": 0, "title": "First" } },
+                    { "properties": { "sheetId": 11, "title": "Q1's Data" } },
+                    { "properties": { "sheetId": 22, "title": "Sales!2026" } }
+                ]
+            })))
+            .mount(&server)
+            .await;
+
+        Mock::given(method("POST"))
+            .and(path("/sheets/v4/spreadsheets/sp_special:batchUpdate"))
+            .and(body_json(json!({
+                "requests": [{
+                    "repeatCell": {
+                        "range": {
+                            "sheetId": 11,
+                            "startRowIndex": 0,
+                            "endRowIndex": 2,
+                            "startColumnIndex": 0,
+                            "endColumnIndex": 2
+                        },
+                        "cell": { "userEnteredFormat": { "textFormat": { "bold": true } } },
+                        "fields": "userEnteredFormat.textFormat.bold"
+                    }
+                }]
+            })))
+            .respond_with(ResponseTemplate::new(200).set_body_json(json!({})))
+            .expect(1)
+            .mount(&server)
+            .await;
+
+        let ctx = mock_ctx(&server);
+        format_cells(
+            &ctx,
+            json!({
+                "spreadsheetId": "sp_special",
+                "range": "'Q1''s Data'!A1:B2",
+                "bold": true
+            }),
+        )
+        .await
+        .expect("escaped quotes in format_cells");
+
+        Mock::given(method("POST"))
+            .and(path("/sheets/v4/spreadsheets/sp_special:batchUpdate"))
+            .and(body_json(json!({
+                "requests": [{
+                    "addChart": {
+                        "chart": {
+                            "spec": {
+                                "basicChart": {
+                                    "chartType": "COLUMN",
+                                    "stackedType": "NOT_STACKED",
+                                    "legendPosition": "BOTTOM_LEGEND",
+                                    "axis": [
+                                        { "position": "BOTTOM_AXIS", "title": "" },
+                                        { "position": "LEFT_AXIS", "title": "" }
+                                    ],
+                                    "domains": [{
+                                        "domain": {
+                                            "sourceRange": {
+                                                "sources": [{
+                                                    "sheetId": 22,
+                                                    "startRowIndex": 0,
+                                                    "endRowIndex": 10,
+                                                    "startColumnIndex": 0,
+                                                    "endColumnIndex": 1
+                                                }]
+                                            }
+                                        },
+                                        "reversed": false
+                                    }],
+                                    "series": [{
+                                        "series": {
+                                            "sourceRange": {
+                                                "sources": [{
+                                                    "sheetId": 22,
+                                                    "startRowIndex": 0,
+                                                    "endRowIndex": 10,
+                                                    "startColumnIndex": 1,
+                                                    "endColumnIndex": 2
+                                                }]
+                                            }
+                                        },
+                                        "targetAxis": "LEFT_AXIS"
+                                    }],
+                                    "headerCount": 1
+                                }
+                            },
+                            "position": {
+                                "overlayPosition": {
+                                    "anchorCell": { "sheetId": 22, "rowIndex": 0, "columnIndex": 6 },
+                                    "offsetXPixels": 0,
+                                    "offsetYPixels": 0,
+                                    "widthPixels": 600,
+                                    "heightPixels": 400
+                                }
+                            }
+                        }
+                    }
+                }]
+            })))
+            .respond_with(ResponseTemplate::new(200).set_body_json(json!({})))
+            .expect(1)
+            .mount(&server)
+            .await;
+
+        insert_chart(
+            &ctx,
+            json!({
+                "spreadsheetId": "sp_special",
+                "chartType": "COLUMN",
+                "dataRange": "'Sales!2026'!A1:B10"
+            }),
+        )
+        .await
+        .expect("insert_chart resolves sheetId from dataRange prefix");
     }
 }

@@ -916,10 +916,11 @@ fn build_insert_table_with_data_requests(
         let r_u32 = u32::try_from(r)
             .map_err(|_| Error::User("Table row index exceeds u32 range.".to_string()))?;
         for c in 0..num_cols {
-            let cell_text = row.get(c).map_or("", String::as_str);
-            if cell_text.is_empty() {
+            let raw_cell_text = row.get(c).map_or("", String::as_str);
+            if raw_cell_text.is_empty() {
                 continue;
             }
+            let cell_text = util::normalize_line_endings(raw_cell_text);
             let c_u32 = u32::try_from(c)
                 .map_err(|_| Error::User("Table column index exceeds u32 range.".to_string()))?;
 
@@ -952,11 +953,11 @@ fn build_insert_table_with_data_requests(
             insert_requests.push(json!({
                 "insertText": {
                     "location": Value::Object(cell_loc),
-                    "text": cell_text,
+                    "text": cell_text.as_ref(),
                 }
             }));
 
-            let cell_u16_len = util::u16len(cell_text);
+            let cell_u16_len = util::u16len(cell_text.as_ref());
             if has_header_row && r == 0 {
                 let end_idx = adjusted_index
                     .checked_add(cell_u16_len)
@@ -3564,5 +3565,116 @@ mod tests {
         assert_eq!(val["tabs"][0]["characterCount"], 3);
         assert_eq!(val["tabs"][1]["characterCount"], 4);
         assert_eq!(val["tabs"][2]["characterCount"], 4);
+    }
+
+    #[tokio::test]
+    async fn insert_table_with_data_normalizes_crlf_and_cr_for_utf16_indices() {
+        let server = MockServer::start().await;
+        Mock::given(method("POST"))
+            .and(path("/docs/v1/documents/doc-crlf:batchUpdate"))
+            .and(body_json(json!({
+                "requests": [
+                    { "insertTable": { "location": { "index": 1 }, "rows": 2, "columns": 2 } },
+                    { "insertText": { "location": { "index": 5 }, "text": "A\nB" } },
+                    { "insertText": { "location": { "index": 10 }, "text": "C" } },
+                    { "insertText": { "location": { "index": 14 }, "text": "1" } },
+                    { "insertText": { "location": { "index": 17 }, "text": "2" } }
+                ]
+            })))
+            .respond_with(ResponseTemplate::new(200).set_body_json(json!({})))
+            .expect(1)
+            .mount(&server)
+            .await;
+
+        Mock::given(method("POST"))
+            .and(path("/docs/v1/documents/doc-crlf:batchUpdate"))
+            .and(body_json(json!({
+                "requests": [
+                    {
+                        "updateTextStyle": {
+                            "range": { "startIndex": 5, "endIndex": 8 },
+                            "textStyle": { "bold": true },
+                            "fields": "bold"
+                        }
+                    },
+                    {
+                        "updateTextStyle": {
+                            "range": { "startIndex": 10, "endIndex": 11 },
+                            "textStyle": { "bold": true },
+                            "fields": "bold"
+                        }
+                    }
+                ]
+            })))
+            .respond_with(ResponseTemplate::new(200).set_body_json(json!({})))
+            .expect(1)
+            .mount(&server)
+            .await;
+
+        let ctx = mock_ctx(&server);
+        let out = insert_table_with_data(
+            &ctx,
+            json!({
+                "documentId": "doc-crlf",
+                "index": 1,
+                "hasHeaderRow": true,
+                "data": [["A\r\nB", "C"], ["1", "2"]]
+            }),
+        )
+        .await
+        .expect("insert_table_with_data with CRLF succeeds");
+        assert!(out.starts_with("Successfully inserted a 2x2 table with data at index 1."));
+
+        Mock::given(method("POST"))
+            .and(path("/docs/v1/documents/doc-cr:batchUpdate"))
+            .and(body_json(json!({
+                "requests": [
+                    { "insertTable": { "location": { "index": 1 }, "rows": 1, "columns": 2 } },
+                    { "insertText": { "location": { "index": 5 }, "text": "A\nB" } },
+                    { "insertText": { "location": { "index": 10 }, "text": "C" } }
+                ]
+            })))
+            .respond_with(ResponseTemplate::new(200).set_body_json(json!({})))
+            .expect(1)
+            .mount(&server)
+            .await;
+
+        Mock::given(method("POST"))
+            .and(path("/docs/v1/documents/doc-cr:batchUpdate"))
+            .and(body_json(json!({
+                "requests": [
+                    {
+                        "updateTextStyle": {
+                            "range": { "startIndex": 5, "endIndex": 8 },
+                            "textStyle": { "bold": true },
+                            "fields": "bold"
+                        }
+                    },
+                    {
+                        "updateTextStyle": {
+                            "range": { "startIndex": 10, "endIndex": 11 },
+                            "textStyle": { "bold": true },
+                            "fields": "bold"
+                        }
+                    }
+                ]
+            })))
+            .respond_with(ResponseTemplate::new(200).set_body_json(json!({})))
+            .expect(1)
+            .mount(&server)
+            .await;
+
+        let out_cr = insert_table_with_data(
+            &ctx,
+            json!({
+                "documentId": "doc-cr",
+                "index": 1,
+                "hasHeaderRow": true,
+                "data": [["A\rB", "C"]]
+            }),
+        )
+        .await
+        .expect("insert_table_with_data with CR succeeds");
+        assert!(out_cr.starts_with("Successfully inserted a 1x2 table with data at index 1."));
     }
 }

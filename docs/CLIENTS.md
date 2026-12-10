@@ -25,7 +25,7 @@ Security notes for path variables (enforced in `src/guards.rs` and `src/tools/gm
 
 ## Binary path note
 
-If `gworkspace-mcp` is on your shell `PATH` but a desktop GUI client cannot find it (common on macOS and Windows), replace `"gworkspace-mcp"` with the full path to the binary, such as `/usr/local/bin/gworkspace-mcp` on Linux/macOS or `C:\\Users\\<user>\\bin\\gworkspace-mcp.exe` on Windows.
+If `gworkspace-mcp` is on your shell `PATH` but a desktop GUI client cannot find it (common on macOS and Windows), replace `"gworkspace-mcp"` with the full path to the binary, such as `/home/<user>/.local/bin/gworkspace-mcp` on Linux, `/Users/<user>/.local/bin/gworkspace-mcp` on macOS, or `C:\\Users\\<user>\\AppData\\Local\\Programs\\gworkspace-mcp\\gworkspace-mcp.exe` on Windows.
 
 ---
 
@@ -60,7 +60,7 @@ Config file location:
 {
   "mcpServers": {
     "google-workspace": {
-      "command": "C:\\Users\\<user>\\bin\\gworkspace-mcp.exe",
+      "command": "C:\\Users\\<user>\\AppData\\Local\\Programs\\gworkspace-mcp\\gworkspace-mcp.exe",
       "env": {
         "GOOGLE_CLIENT_ID": "<client-id>.apps.googleusercontent.com",
         "GOOGLE_CLIENT_SECRET": "<client-secret>",
@@ -99,10 +99,10 @@ claude mcp add google-workspace `
   --env GOOGLE_CLIENT_SECRET="<client-secret>" `
   --env GMAIL_ATTACHMENT_ROOTS="C:\Users\<user>\Documents\mcp-attachments" `
   --env GOOGLE_DOCS_MCP_DOWNLOAD_ROOTS="C:\Users\<user>\Downloads\mcp-downloads" `
-  -- gworkspace-mcp.exe
+  -- C:\Users\<user>\AppData\Local\Programs\gworkspace-mcp\gworkspace-mcp.exe
 ```
 
-Omit the `--env GMAIL_ATTACHMENT_ROOTS=...` or `--env GOOGLE_DOCS_MCP_DOWNLOAD_ROOTS=...` flags if you do not need local attachment reads or downloads.
+If you installed with `-AddToPath`, you can use `-- gworkspace-mcp.exe` instead of the full path. Omit the `--env GMAIL_ATTACHMENT_ROOTS=...` or `--env GOOGLE_DOCS_MCP_DOWNLOAD_ROOTS=...` flags if you do not need local attachment reads or downloads.
 
 ---
 
@@ -136,7 +136,7 @@ Config file location:
 {
   "mcpServers": {
     "google-workspace": {
-      "command": "C:\\Users\\<user>\\bin\\gworkspace-mcp.exe",
+      "command": "C:\\Users\\<user>\\AppData\\Local\\Programs\\gworkspace-mcp\\gworkspace-mcp.exe",
       "env": {
         "GOOGLE_CLIENT_ID": "<client-id>.apps.googleusercontent.com",
         "GOOGLE_CLIENT_SECRET": "<client-secret>",
@@ -186,7 +186,7 @@ VS Code uses `"servers"` as the top-level key and `"type": "stdio"`.
   "servers": {
     "google-workspace": {
       "type": "stdio",
-      "command": "C:\\Users\\<user>\\bin\\gworkspace-mcp.exe",
+      "command": "C:\\Users\\<user>\\AppData\\Local\\Programs\\gworkspace-mcp\\gworkspace-mcp.exe",
       "env": {
         "GOOGLE_CLIENT_ID": "<client-id>.apps.googleusercontent.com",
         "GOOGLE_CLIENT_SECRET": "<client-secret>",
@@ -223,7 +223,7 @@ GOOGLE_DOCS_MCP_DOWNLOAD_ROOTS = "/path/to/downloads"
 
 ```toml
 [mcp_servers.google-workspace]
-command = "C:\\Users\\<user>\\bin\\gworkspace-mcp.exe"
+command = "C:\\Users\\<user>\\AppData\\Local\\Programs\\gworkspace-mcp\\gworkspace-mcp.exe"
 
 [mcp_servers.google-workspace.env]
 GOOGLE_CLIENT_ID = "<client-id>.apps.googleusercontent.com"
@@ -264,7 +264,7 @@ Config file location:
 {
   "mcpServers": {
     "google-workspace": {
-      "command": "C:\\Users\\<user>\\bin\\gworkspace-mcp.exe",
+      "command": "C:\\Users\\<user>\\AppData\\Local\\Programs\\gworkspace-mcp\\gworkspace-mcp.exe",
       "env": {
         "GOOGLE_CLIENT_ID": "<client-id>.apps.googleusercontent.com",
         "GOOGLE_CLIENT_SECRET": "<client-secret>",
@@ -302,7 +302,7 @@ For any MCP client that launches a local stdio server with a command, argument l
 
 ```json
 {
-  "command": "C:\\Users\\<user>\\bin\\gworkspace-mcp.exe",
+  "command": "C:\\Users\\<user>\\AppData\\Local\\Programs\\gworkspace-mcp\\gworkspace-mcp.exe",
   "args": [],
   "env": {
     "GOOGLE_CLIENT_ID": "<client-id>.apps.googleusercontent.com",

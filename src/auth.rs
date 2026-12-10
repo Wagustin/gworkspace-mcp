@@ -204,25 +204,13 @@ impl Auth {
             .get("expiry_date")
             .and_then(|v| v.as_i64().or_else(|| v.as_f64().map(|f| f as i64)));
 
-        let expires_at = match (access_token.is_some(), expiry_date_ms) {
-            (true, Some(exp_ms)) => {
-                let now_ms = now_epoch_ms();
-                if exp_ms > now_ms + EXPIRY_BUFFER_MS {
-                    let valid_ms = u64::try_from(exp_ms - EXPIRY_BUFFER_MS).unwrap_or(0);
-                    Some(UNIX_EPOCH + Duration::from_millis(valid_ms))
-                } else {
-                    access_token = None;
-                    None
-                }
-            }
-            (true, None) if refresh_token.is_some() => {
-                // Without expiry_date we cannot tell if the saved access_token is still
-                // valid; discard it so the first call refreshes via refresh_token.
-                access_token = None;
-                None
-            }
-            _ => None,
-        };
+        let expires_at = resolve_token_expiry_with(
+            &mut access_token,
+            expiry_date_ms,
+            refresh_token.is_some(),
+            now_epoch_ms(),
+            |ms| UNIX_EPOCH.checked_add(Duration::from_millis(ms)),
+        );
 
         let env_id = env.env_client_id.filter(|s| !s.is_empty());
         let env_secret = env.env_client_secret.filter(|s| !s.is_empty());
@@ -508,6 +496,38 @@ fn now_epoch_ms() -> i64 {
         .unwrap_or(0)
 }
 
+fn resolve_token_expiry_with(
+    access_token: &mut Option<String>,
+    expiry_date_ms: Option<i64>,
+    has_refresh_token: bool,
+    now_ms: i64,
+    checked_add_ms: impl FnOnce(u64) -> Option<SystemTime>,
+) -> Option<SystemTime> {
+    match (access_token.is_some(), expiry_date_ms) {
+        (true, Some(exp_ms)) => {
+            if exp_ms > now_ms.saturating_add(EXPIRY_BUFFER_MS) {
+                let valid_ms = u64::try_from(exp_ms.saturating_sub(EXPIRY_BUFFER_MS)).unwrap_or(0);
+                if let Some(exp) = checked_add_ms(valid_ms) {
+                    Some(exp)
+                } else {
+                    *access_token = None;
+                    None
+                }
+            } else {
+                *access_token = None;
+                None
+            }
+        }
+        (true, None) if has_refresh_token => {
+            // Without expiry_date we cannot tell if the saved access_token is still
+            // valid; discard it so the first call refreshes via refresh_token.
+            *access_token = None;
+            None
+        }
+        _ => None,
+    }
+}
+
 pub(crate) fn is_valid_profile(profile: &str) -> bool {
     !profile.is_empty()
         && profile
@@ -622,10 +642,18 @@ pub(crate) fn load_client_secrets(
     candidates: &[PathBuf],
     hint_path: &Path,
 ) -> Result<(String, String)> {
-    if let (Some(id), Some(secret)) = (env_id, env_secret) {
-        if !id.is_empty() && !secret.is_empty() {
-            return Ok((id.to_string(), secret.to_string()));
+    let clean_id = env_id.filter(|s| !s.is_empty());
+    let clean_secret = env_secret.filter(|s| !s.is_empty());
+    match (clean_id, clean_secret) {
+        (Some(id), Some(secret)) => return Ok((id.to_string(), secret.to_string())),
+        (Some(_), None) | (None, Some(_)) => {
+            return Err(Error::User(describe_missing_credentials(
+                hint_path,
+                clean_id,
+                clean_secret,
+            )));
         }
+        (None, None) => {}
     }
 
     for candidate in candidates {
@@ -651,7 +679,9 @@ pub(crate) fn load_client_secrets(
     }
 
     Err(Error::User(describe_missing_credentials(
-        hint_path, env_id, env_secret,
+        hint_path,
+        clean_id,
+        clean_secret,
     )))
 }
 
@@ -673,7 +703,7 @@ fn extract_client_secrets(keys: &Value, credentials_path: &Path) -> Result<(Stri
             })
             .unwrap_or_else(|| "no top-level keys".to_string());
         return Err(Error::User(format!(
-            "{} has no \"installed\" or \"web\" section, so it is not an OAuth client file (found: {shape}). Download an OAuth 2.0 Client ID of type \"Desktop app\" or \"Web application\" from the Google Cloud Console; a service-account key will not work.",
+            "{} has no \"installed\" or \"web\" section, so it is not an OAuth client file (found: {shape}). Download an OAuth 2.0 Client ID of type \"Desktop app\" from the Google Cloud Console; a service-account key will not work.",
             credentials_path.display()
         )));
     };
@@ -1867,5 +1897,116 @@ mod tests {
 
         let code = server_task.await.unwrap().unwrap();
         assert_eq!(code, "good-code");
+    }
+
+    #[test]
+    fn extract_client_secrets_recommends_desktop_app_only_and_accepts_web() {
+        let err = extract_client_secrets(&json!({}), Path::new("/tmp/credentials.json"))
+            .unwrap_err()
+            .to_string();
+        assert!(err.contains("\"Desktop app\""));
+        assert!(!err.contains("Web application"));
+
+        let web_creds = json!({
+            "web": {
+                "client_id": "web-cid",
+                "client_secret": "web-csec"
+            }
+        });
+        assert_eq!(
+            extract_client_secrets(&web_creds, Path::new("/tmp/credentials.json")).unwrap(),
+            ("web-cid".to_string(), "web-csec".to_string())
+        );
+    }
+
+    #[test]
+    fn huge_expiry_date_never_panics_and_overflow_discards_access_token() {
+        let tmp = TempDir::new().unwrap();
+        let token_dir = tmp.path().join("google-docs-mcp");
+        std::fs::create_dir_all(&token_dir).unwrap();
+        std::fs::write(
+            token_dir.join("token.json"),
+            r#"{"access_token":"x","refresh_token":"r","expiry_date":9223372036854775807}"#,
+        )
+        .unwrap();
+
+        let creds_path = tmp.path().join("credentials.json");
+        let auth = Auth::load_from_env(AuthEnv {
+            xdg_config_home: Some(tmp.path().to_str().unwrap()),
+            home_dir: None,
+            appdata: Some(tmp.path().to_str().unwrap()),
+            profile: None,
+            env_client_id: Some("cid"),
+            env_client_secret: Some("csec"),
+            credentials_path: &creds_path,
+            token_endpoint: Endpoints::google().oauth_token,
+        })
+        .expect("out-of-range expiry_date must not panic");
+        assert_eq!(auth.client_id.as_deref(), Some("cid"));
+
+        // Simulate a platform where checked_add overflows SystemTime (e.g. Windows FILETIME).
+        let mut token = Some("x".to_string());
+        let exp = resolve_token_expiry_with(&mut token, Some(i64::MAX), true, 1_000, |_| None);
+        assert!(exp.is_none());
+        assert!(token.is_none());
+    }
+
+    #[test]
+    fn partial_env_credentials_rejected_even_when_credentials_json_exists() {
+        let tmp = TempDir::new().unwrap();
+        let token_dir = tmp.path().join("google-docs-mcp");
+        std::fs::create_dir_all(&token_dir).unwrap();
+        std::fs::write(token_dir.join("token.json"), r#"{"refresh_token":"rt-1"}"#).unwrap();
+
+        let creds_path = tmp.path().join("credentials.json");
+        std::fs::write(
+            &creds_path,
+            r#"{"installed":{"client_id":"cid-json","client_secret":"csec-json"}}"#,
+        )
+        .unwrap();
+
+        for (env_id, env_secret, expected_msg) in [
+            (
+                Some("only-id"),
+                None,
+                "GOOGLE_CLIENT_ID is set but GOOGLE_CLIENT_SECRET is not",
+            ),
+            (
+                None,
+                Some("only-sec"),
+                "GOOGLE_CLIENT_SECRET is set but GOOGLE_CLIENT_ID is not",
+            ),
+            (
+                Some("only-id"),
+                Some(""),
+                "GOOGLE_CLIENT_ID is set but GOOGLE_CLIENT_SECRET is not",
+            ),
+        ] {
+            let err = load_client_secrets(
+                env_id,
+                env_secret,
+                std::slice::from_ref(&creds_path),
+                &creds_path,
+            )
+            .unwrap_err();
+            assert!(matches!(err, Error::User(_)));
+            assert!(err.to_string().contains(expected_msg));
+        }
+
+        let err = Auth::load_from_env(AuthEnv {
+            xdg_config_home: Some(tmp.path().to_str().unwrap()),
+            home_dir: None,
+            appdata: Some(tmp.path().to_str().unwrap()),
+            profile: None,
+            env_client_id: Some("only-id"),
+            env_client_secret: None,
+            credentials_path: &creds_path,
+            token_endpoint: Endpoints::google().oauth_token,
+        })
+        .unwrap_err();
+        assert!(matches!(err, Error::User(_)));
+        assert!(err
+            .to_string()
+            .contains("GOOGLE_CLIENT_ID is set but GOOGLE_CLIENT_SECRET is not"));
     }
 }

@@ -17,7 +17,13 @@ if ([string]::IsNullOrWhiteSpace($InstallDir)) {
 }
 
 if ($env:PROCESSOR_ARCHITECTURE -ne 'AMD64' -and $env:PROCESSOR_ARCHITEW6432 -ne 'AMD64') {
-    throw 'Unsupported architecture: only Windows x86_64 is supported.'
+    $arch = if ($env:PROCESSOR_ARCHITEW6432) { $env:PROCESSOR_ARCHITEW6432 } else { $env:PROCESSOR_ARCHITECTURE }
+    $tagArg = if (-not [string]::IsNullOrWhiteSpace($Version)) { " --tag v$($Version.TrimStart('v'))" } else { '' }
+    [Console]::Error.WriteLine("Error: no prebuilt release archive is available for Windows architecture '$arch' (only x86_64 is prebuilt).")
+    [Console]::Error.WriteLine('')
+    [Console]::Error.WriteLine('Build and install from source (requires Rust from https://rustup.rs):')
+    [Console]::Error.WriteLine("  cargo install --git https://github.com/$Repo$tagArg --locked gworkspace-mcp")
+    throw "Unsupported architecture: only Windows x86_64 has prebuilt archives (got '$arch')."
 }
 
 $target = 'x86_64-pc-windows-msvc'
@@ -74,6 +80,7 @@ if (-not [string]::IsNullOrWhiteSpace($Version)) {
 
 $archive = "gworkspace-mcp-$cleanVersion-$target.zip"
 $baseUrl = "https://github.com/$Repo/releases/download/$tag"
+$releasePage = "https://github.com/$Repo/releases/tag/$tag"
 
 $tempDir = Join-Path ([System.IO.Path]::GetTempPath()) ('gworkspace-mcp-install-' + [System.Guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Force -Path $tempDir | Out-Null
@@ -83,8 +90,28 @@ try {
     $sumsPath = Join-Path $tempDir 'SHA256SUMS'
 
     Write-Host "Downloading $archive ($tag)..."
-    Invoke-WebRequest -Uri "$baseUrl/$archive" -OutFile $archivePath -UseBasicParsing
-    Invoke-WebRequest -Uri "$baseUrl/SHA256SUMS" -OutFile $sumsPath -UseBasicParsing
+    try {
+        Invoke-WebRequest -Uri "$baseUrl/$archive" -OutFile $archivePath -UseBasicParsing
+    } catch {
+        [Console]::Error.WriteLine("Error: release $tag has no prebuilt archive for this platform ($target), or it could not be downloaded.")
+        [Console]::Error.WriteLine("  Expected file: $archive")
+        [Console]::Error.WriteLine("  Release page:  $releasePage")
+        [Console]::Error.WriteLine('')
+        [Console]::Error.WriteLine('Alternatives:')
+        [Console]::Error.WriteLine('  - Build and install from source (requires Rust from https://rustup.rs):')
+        [Console]::Error.WriteLine("      cargo install --git https://github.com/$Repo --tag $tag --locked gworkspace-mcp")
+        [Console]::Error.WriteLine('  - Install a different release that includes your platform:')
+        [Console]::Error.WriteLine("      `$env:VERSION = '<x.y.z>'; irm https://raw.githubusercontent.com/$Repo/main/scripts/install.ps1 | iex")
+        throw
+    }
+
+    try {
+        Invoke-WebRequest -Uri "$baseUrl/SHA256SUMS" -OutFile $sumsPath -UseBasicParsing
+    } catch {
+        [Console]::Error.WriteLine("Error: release $tag has no SHA256SUMS file; refusing to install an unverified binary.")
+        [Console]::Error.WriteLine("  Release page: $releasePage")
+        throw
+    }
 
     $expected = $null
     foreach ($line in Get-Content -Path $sumsPath) {
@@ -159,7 +186,7 @@ try {
 
     Write-Host ''
     Write-Host 'Next steps:'
-    Write-Host '  1. Create a Desktop OAuth client in Google Cloud (see docs/SETUP-GOOGLE.md).'
+    Write-Host "  1. Create a Desktop OAuth client in Google Cloud: https://github.com/$Repo/blob/main/docs/SETUP-GOOGLE.md"
     Write-Host '  2. Set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET (or save credentials.json in your config dir).'
     Write-Host '  3. Authorize your account:'
     Write-Host '       gworkspace-mcp auth'

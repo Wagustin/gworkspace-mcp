@@ -184,6 +184,9 @@ pub async fn list_events(ctx: &Ctx, args: Value) -> Result<String> {
         .map_err(|err| {
             let msg = api_error_message(&err);
             eprintln!("Error listing calendar events: {msg}");
+            if matches!(err, Error::Auth(_) | Error::User(_)) {
+                return err;
+            }
             match err.code() {
                 Some(404) => Error::User(format!("Calendar not found (ID: {}).", parsed.calendar_id)),
                 Some(403) => Error::User(
@@ -344,6 +347,9 @@ pub async fn create_event(ctx: &Ctx, args: Value) -> Result<String> {
         .map_err(|err| {
             let msg = api_error_message(&err);
             eprintln!("Error creating event: {msg}");
+            if matches!(err, Error::Auth(_) | Error::User(_)) {
+                return err;
+            }
             match err.code() {
                 Some(404) => Error::User(format!("Calendar not found (ID: {}).", parsed.calendar_id)),
                 Some(403) => Error::User(
@@ -480,6 +486,9 @@ pub async fn update_event(ctx: &Ctx, args: Value) -> Result<String> {
         .map_err(|err| {
             let msg = api_error_message(&err);
             eprintln!("Error updating event: {msg}");
+            if matches!(err, Error::Auth(_) | Error::User(_)) {
+                return err;
+            }
             match err.code() {
                 Some(404) => Error::User(format!(
                     "Event not found: {} on calendar {}.",
@@ -549,6 +558,9 @@ pub async fn delete_event(ctx: &Ctx, args: Value) -> Result<String> {
         .map_err(|err| {
             let msg = api_error_message(&err);
             eprintln!("Error deleting event: {msg}");
+            if matches!(err, Error::Auth(_) | Error::User(_)) {
+                return err;
+            }
             match err.code() {
                 Some(404) => Error::User(format!("Event not found: {}.", parsed.event_id)),
                 Some(410) => Error::User(format!("Event {} was already deleted.", parsed.event_id)),
@@ -574,7 +586,7 @@ pub async fn delete_event(ctx: &Ctx, args: Value) -> Result<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::google::Endpoints;
+    use crate::google::{Endpoints, GoogleClient};
     use serde_json::json;
     use wiremock::matchers::{
         body_json, body_partial_json, header, method, path, query_param, query_param_is_missing,
@@ -932,5 +944,168 @@ mod tests {
                 Error::User(_)
             ));
         }
+    }
+
+    #[tokio::test]
+    async fn calendar_tools_propagate_auth_errors_without_rewrapping() {
+        let server = MockServer::start().await;
+        Mock::given(method("POST"))
+            .and(path("/oauth/token"))
+            .respond_with(ResponseTemplate::new(200).set_body_json(json!({
+                "access_token": "stale-tok",
+                "expires_in": 3600
+            })))
+            .up_to_n_times(1)
+            .mount(&server)
+            .await;
+        Mock::given(method("POST"))
+            .and(path("/oauth/token"))
+            .respond_with(ResponseTemplate::new(403).set_body_json(json!({
+                "error": "unauthorized_client",
+                "error_description": "Client is not authorized"
+            })))
+            .mount(&server)
+            .await;
+        Mock::given(method("GET"))
+            .and(path("/calendar/v3/calendars/primary/events"))
+            .respond_with(ResponseTemplate::new(401).set_body_json(json!({
+                "error": { "code": 401, "message": "Invalid Credentials" }
+            })))
+            .mount(&server)
+            .await;
+        Mock::given(method("POST"))
+            .and(path("/calendar/v3/calendars/primary/events"))
+            .respond_with(ResponseTemplate::new(401).set_body_json(json!({
+                "error": { "code": 401, "message": "Invalid Credentials" }
+            })))
+            .mount(&server)
+            .await;
+        Mock::given(method("PATCH"))
+            .and(path("/calendar/v3/calendars/primary/events/evt_1"))
+            .respond_with(ResponseTemplate::new(401).set_body_json(json!({
+                "error": { "code": 401, "message": "Invalid Credentials" }
+            })))
+            .mount(&server)
+            .await;
+        Mock::given(method("DELETE"))
+            .and(path("/calendar/v3/calendars/primary/events/evt_1"))
+            .respond_with(ResponseTemplate::new(401).set_body_json(json!({
+                "error": { "code": 401, "message": "Invalid Credentials" }
+            })))
+            .mount(&server)
+            .await;
+
+        let endpoints = Endpoints::mock(&server.uri());
+        let auth = std::sync::Arc::new(crate::auth::Auth::from_refresh_credentials(
+            "cid",
+            "csec",
+            "rt-auth",
+            endpoints.oauth_token.clone(),
+        ));
+        let client = GoogleClient::new(auth, endpoints.clone());
+        let ctx = Ctx::new(endpoints);
+        let _ = ctx.client.set(client);
+
+        let err_list = list_events(&ctx, json!({})).await.unwrap_err();
+        assert!(matches!(err_list, Error::Auth(_)));
+
+        let err_create = create_event(
+            &ctx,
+            json!({
+                "summary": "Sync",
+                "start": { "date": "2026-05-01" },
+                "end": { "date": "2026-05-02" }
+            }),
+        )
+        .await
+        .unwrap_err();
+        assert!(matches!(err_create, Error::Auth(_)));
+
+        let err_update = update_event(&ctx, json!({ "eventId": "evt_1", "summary": "Updated" }))
+            .await
+            .unwrap_err();
+        assert!(matches!(err_update, Error::Auth(_)));
+
+        let err_delete = delete_event(&ctx, json!({ "eventId": "evt_1" }))
+            .await
+            .unwrap_err();
+        assert!(matches!(err_delete, Error::Auth(_)));
+    }
+
+    #[tokio::test]
+    async fn calendar_tools_propagate_revoked_token_user_error_without_rewrapping() {
+        let server = MockServer::start().await;
+        Mock::given(method("POST"))
+            .and(path("/oauth/token"))
+            .respond_with(ResponseTemplate::new(200).set_body_json(json!({
+                "access_token": "stale-tok",
+                "expires_in": 3600
+            })))
+            .up_to_n_times(1)
+            .mount(&server)
+            .await;
+        Mock::given(method("POST"))
+            .and(path("/oauth/token"))
+            .respond_with(ResponseTemplate::new(400).set_body_json(json!({
+                "error": "invalid_grant",
+                "error_description": "Token has been expired or revoked."
+            })))
+            .mount(&server)
+            .await;
+        Mock::given(method("GET"))
+            .and(path("/calendar/v3/calendars/primary/events"))
+            .respond_with(ResponseTemplate::new(401).set_body_json(json!({
+                "error": { "code": 401, "message": "Invalid Credentials" }
+            })))
+            .mount(&server)
+            .await;
+
+        let endpoints = Endpoints::mock(&server.uri());
+        let auth = std::sync::Arc::new(crate::auth::Auth::from_refresh_credentials(
+            "cid",
+            "csec",
+            "rt-revoked",
+            endpoints.oauth_token.clone(),
+        ));
+        let client = GoogleClient::new(auth, endpoints.clone());
+        let ctx = Ctx::new(endpoints);
+        let _ = ctx.client.set(client);
+
+        let err_list = list_events(&ctx, json!({})).await.unwrap_err();
+        assert!(matches!(err_list, Error::User(_)));
+        assert!(err_list
+            .to_string()
+            .starts_with("Google OAuth token refresh failed"));
+
+        let err_create = create_event(
+            &ctx,
+            json!({
+                "summary": "Sync",
+                "start": { "date": "2026-05-01" },
+                "end": { "date": "2026-05-02" }
+            }),
+        )
+        .await
+        .unwrap_err();
+        assert!(matches!(err_create, Error::User(_)));
+        assert!(err_create
+            .to_string()
+            .starts_with("Google OAuth token refresh failed"));
+
+        let err_update = update_event(&ctx, json!({ "eventId": "evt_1", "summary": "Updated" }))
+            .await
+            .unwrap_err();
+        assert!(matches!(err_update, Error::User(_)));
+        assert!(err_update
+            .to_string()
+            .starts_with("Google OAuth token refresh failed"));
+
+        let err_delete = delete_event(&ctx, json!({ "eventId": "evt_1" }))
+            .await
+            .unwrap_err();
+        assert!(matches!(err_delete, Error::User(_)));
+        assert!(err_delete
+            .to_string()
+            .starts_with("Google OAuth token refresh failed"));
     }
 }

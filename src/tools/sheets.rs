@@ -193,6 +193,29 @@ async fn get_spreadsheet_metadata(client: &GoogleClient, spreadsheet_id: &str) -
         })
 }
 
+/// Splits an A1 range with an optional sheet prefix (`'Q1''s Data'!A1:B2`,
+/// `'Sales!2026'!A1:B2`, `Sheet1!A1:B2`, or `A1:B2`) into `(sheet_name, a1_range)`.
+pub fn parse_sheet_range(range: &str) -> (Option<String>, &str) {
+    if let Some((raw_sheet, a1_range)) = range.rsplit_once('!') {
+        let sheet_name = if let Some(inner) = raw_sheet
+            .strip_prefix('\'')
+            .and_then(|s| s.strip_suffix('\''))
+        {
+            inner.replace("''", "'")
+        } else {
+            raw_sheet.to_string()
+        };
+        let sheet_opt = if sheet_name.is_empty() {
+            None
+        } else {
+            Some(sheet_name)
+        };
+        (sheet_opt, a1_range)
+    } else {
+        (None, range)
+    }
+}
+
 pub async fn write_range(
     client: &GoogleClient,
     spreadsheet_id: &str,
@@ -720,5 +743,24 @@ mod tests {
                 Error::User(_)
             ));
         }
+    }
+
+    #[test]
+    fn parse_sheet_range_unescapes_quotes_and_preserves_bangs() {
+        assert_eq!(
+            parse_sheet_range("'Q1''s Data'!A1:B2"),
+            (Some("Q1's Data".to_string()), "A1:B2")
+        );
+        assert_eq!(
+            parse_sheet_range("'Sales!2026'!A1:B2"),
+            (Some("Sales!2026".to_string()), "A1:B2")
+        );
+        assert_eq!(
+            parse_sheet_range("Sheet1!1:1"),
+            (Some("Sheet1".to_string()), "1:1")
+        );
+        assert_eq!(parse_sheet_range("B2:D5"), (None, "B2:D5"));
+        assert_eq!(parse_sheet_range("!A1"), (None, "A1"));
+        assert_eq!(parse_sheet_range("''!A1"), (None, "A1"));
     }
 }

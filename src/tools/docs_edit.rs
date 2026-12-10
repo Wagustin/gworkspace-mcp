@@ -116,13 +116,12 @@ fn validate_http_url(url: &str) -> Result<()> {
     if url.is_empty() || url.chars().any(|c| c.is_control() || c.is_whitespace()) {
         return Err(Error::User(format!("Invalid URL: {url}")));
     }
-    let lower = url.to_ascii_lowercase();
-    let rest = lower
-        .strip_prefix("https://")
-        .or_else(|| lower.strip_prefix("http://"))
-        .ok_or_else(|| Error::User("Only http/https URLs are allowed.".to_string()))?;
-    let authority = rest.split(['/', '?', '#']).next().unwrap_or("");
-    if authority.is_empty() || authority.starts_with('@') || authority.ends_with(':') {
+    let parsed =
+        reqwest::Url::parse(url).map_err(|_| Error::User(format!("Invalid URL: {url}")))?;
+    if !matches!(parsed.scheme(), "http" | "https") {
+        return Err(Error::User("Only http/https URLs are allowed.".to_string()));
+    }
+    if parsed.host_str().is_none() {
         return Err(Error::User(format!("Invalid URL: {url}")));
     }
     Ok(())
@@ -777,13 +776,16 @@ fn build_modify_text_requests(
     style: Option<&TextStyleArgs>,
     tab_id: Option<&str>,
 ) -> Result<Vec<Value>> {
+    let normalized_text = text.map(util::normalize_line_endings);
+    let text_ref = normalized_text.as_deref();
+
     let mut requests = Vec::new();
-    let has_non_empty_text = text.is_some_and(|t| !t.is_empty());
+    let has_non_empty_text = text_ref.is_some_and(|t| !t.is_empty());
     if !has_non_empty_text && style.is_none() {
         return Ok(requests);
     }
 
-    if let (Some(end), Some(_)) = (end_index, text) {
+    if let (Some(end), Some(_)) = (end_index, text_ref) {
         requests.push(json!({
             "deleteContentRange": {
                 "range": build_range(start_index, end, tab_id),
@@ -791,7 +793,7 @@ fn build_modify_text_requests(
         }));
     }
 
-    if let Some(t) = text.filter(|t| !t.is_empty()) {
+    if let Some(t) = text_ref.filter(|t| !t.is_empty()) {
         requests.push(json!({
             "insertText": {
                 "location": build_location(start_index, tab_id),
@@ -802,7 +804,7 @@ fn build_modify_text_requests(
 
     if let Some(s) = style {
         let format_start = start_index;
-        let format_end = if let Some(t) = text {
+        let format_end = if let Some(t) = text_ref {
             start_index.saturating_add(util::u16len(t))
         } else if let Some(end) = end_index {
             end
@@ -932,7 +934,12 @@ pub async fn modify_text(ctx: &Ctx, args: Value) -> Result<String> {
     }
 
     let display_end = end_index.unwrap_or_else(|| {
-        start_index.saturating_add(args.text.as_deref().map(util::u16len).unwrap_or(0))
+        start_index.saturating_add(
+            args.text
+                .as_deref()
+                .map(|t| util::u16len(&util::normalize_line_endings(t)))
+                .unwrap_or(0),
+        )
     });
     let base = format!(
         "Successfully {} at range {start_index}-{display_end}{tab_suffix}",
@@ -3788,5 +3795,71 @@ mod tests {
         .await
         .expect_err("unit.map + 1 overflow must return Error::User");
         assert!(matches!(err_fe_single, Error::User(_)));
+    }
+
+    #[tokio::test]
+    async fn modify_text_normalizes_crlf_and_rejects_malformed_http_urls() {
+        let server = MockServer::start().await;
+        Mock::given(method("POST"))
+            .and(path("/docs/v1/documents/doc-mt-crlf:batchUpdate"))
+            .and(body_json(json!({
+                "requests": [
+                    {
+                        "insertText": {
+                            "location": { "index": 1 },
+                            "text": "A\nB"
+                        }
+                    },
+                    {
+                        "updateTextStyle": {
+                            "range": { "startIndex": 1, "endIndex": 4 },
+                            "textStyle": { "bold": true },
+                            "fields": "bold"
+                        }
+                    }
+                ]
+            })))
+            .respond_with(ResponseTemplate::new(200).set_body_json(json!({})))
+            .expect(1)
+            .mount(&server)
+            .await;
+
+        let ctx = mock_ctx(&server);
+        let out = modify_text(
+            &ctx,
+            json!({
+                "documentId": "doc-mt-crlf",
+                "target": { "insertionIndex": 1 },
+                "text": "A\r\nB",
+                "style": { "bold": true }
+            }),
+        )
+        .await
+        .expect("modify_text CRLF succeeds");
+        assert_eq!(
+            out,
+            "Successfully inserted text and applied formatting at range 1-4."
+        );
+
+        for bad_url in [
+            "https://user@",
+            "https://:8080",
+            "https://example.com:99999",
+        ] {
+            let err = modify_text(
+                &ctx,
+                json!({
+                    "documentId": "doc-mt-crlf",
+                    "target": { "startIndex": 1, "endIndex": 5 },
+                    "style": { "linkUrl": bad_url }
+                }),
+            )
+            .await
+            .expect_err("malformed URL must fail");
+            assert!(
+                matches!(err, Error::User(_)),
+                "expected User error for {bad_url}"
+            );
+        }
     }
 }

@@ -254,7 +254,7 @@ jobs:
   finalize:
     name: Generate checksums and publish release
     needs: [create-release, build, build-macos]
-    if: ${{ always() && needs.create-release.result == 'success' }}
+    if: ${{ !cancelled() && needs.create-release.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -303,13 +303,19 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           MISSING: ${{ steps.sums.outputs.missing }}
+          BUILD_RESULT: ${{ needs.build.result }}
+          MACOS_RESULT: ${{ needs.build-macos.result }}
         run: |
           gh release upload "$TAG" dist/SHA256SUMS --clobber
-          if [ -z "$MISSING" ]; then
+          if [ -z "$MISSING" ] && [ "$MACOS_RESULT" = "success" ] && { [ "$BUILD_RESULT" = "success" ] || [ "$BUILD_RESULT" = "skipped" ]; }; then
             gh release edit "$TAG" --draft=false
             echo "Published ${TAG} with all five archives." >> "$GITHUB_STEP_SUMMARY"
           else
-            msg="Release ${TAG} was not published by this run. Missing archives: ${MISSING}. SHA256SUMS covers only the archives present. Re-run with: gh workflow run release.yml -f tag=${TAG} -f rebuild=macos (or rebuild=all), or publish manually."
+            if [ -n "$MISSING" ]; then
+              msg="Release ${TAG} was not published by this run. Missing archives: ${MISSING}. SHA256SUMS covers only the archives present. Re-run with: gh workflow run release.yml -f tag=${TAG} -f rebuild=macos (or rebuild=all), or publish manually."
+            else
+              msg="Release ${TAG} was not published because a build job did not succeed (build=${BUILD_RESULT}, build-macos=${MACOS_RESULT}). SHA256SUMS covers only the archives present. Re-run the failed build before publishing."
+            fi
             echo "::warning::${msg}"
             echo "${msg}" >> "$GITHUB_STEP_SUMMARY"
           fi

@@ -223,3 +223,54 @@ fn sigterm_exits_promptly_even_with_open_stdin() {
     assert!(status.success(), "expected clean exit, got {status}");
     drop(stdin);
 }
+
+#[test]
+fn workflow_script_and_docs_regression_checks() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+
+    let release_yml = std::fs::read_to_string(root.join(".github/workflows/release.yml"))
+        .expect("read release.yml");
+    assert!(
+        release_yml.contains("!cancelled() && needs.create-release.result == 'success'"),
+        "finalize must check !cancelled() instead of always()"
+    );
+    assert!(
+        release_yml.contains("BUILD_RESULT: ${{ needs.build.result }}")
+            && release_yml.contains("MACOS_RESULT: ${{ needs.build-macos.result }}"),
+        "publish step must inspect build and build-macos job results"
+    );
+
+    let golden_yml = std::fs::read_to_string(root.join(".github/workflows/golden.yml"))
+        .expect("read golden.yml");
+    assert!(golden_yml.contains("tools: $res.tools"));
+    assert!(golden_yml.contains("test \"$COUNT\" -eq 131"));
+    assert!(!golden_yml.contains("test \"$COUNT\" -eq 24"));
+
+    let clients_md =
+        std::fs::read_to_string(root.join("docs/CLIENTS.md")).expect("read docs/CLIENTS.md");
+    assert!(!clients_md.contains(r"C:\\Users\\<user>\\bin\\gworkspace-mcp.exe"));
+    assert!(!clients_md.contains("/usr/local/bin/gworkspace-mcp"));
+    assert!(clients_md.contains(r"AppData\\Local\\Programs\\gworkspace-mcp\\gworkspace-mcp.exe"));
+    assert!(clients_md
+        .contains(r"-- C:\Users\<user>\AppData\Local\Programs\gworkspace-mcp\gworkspace-mcp.exe"));
+
+    let install_md = std::fs::read_to_string(root.join("docs/INSTALL.md"))
+        .expect("read docs/INSTALL.md")
+        .replace("\r\n", "\n");
+    assert!(
+        install_md.contains("powershell -ExecutionPolicy Bypass -File .\\install.ps1 -AddToPath")
+    );
+    assert!(install_md.contains(
+        "mkdir -p ~/.local/bin\ninstall -m 755 gworkspace-mcp ~/.local/bin/gworkspace-mcp"
+    ));
+
+    let install_ps1 =
+        std::fs::read_to_string(root.join("scripts/install.ps1")).expect("read install.ps1");
+    assert!(install_ps1.contains("cargo install --git https://github.com/$Repo"));
+    assert!(install_ps1.contains("https://github.com/$Repo/blob/main/docs/SETUP-GOOGLE.md"));
+    assert!(!install_ps1.contains("see docs/SETUP-GOOGLE.md"));
+
+    let readme = std::fs::read_to_string(root.join("README.md")).expect("read README.md");
+    assert!(!readme.contains("byte for byte"));
+    assert!(readme.contains("insertDateChip"));
+}
